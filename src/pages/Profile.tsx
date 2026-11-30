@@ -4,6 +4,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { z } from 'zod';
 import { formatInTimeZone } from 'date-fns-tz';
 import { supabase } from '../lib/supabase';
+import { publicUrl } from '../lib/publicUrl';
 import type { Business, Ctx } from '../lib/tenant';
 import { Arrow, ArrowLeft, Check, User } from '../lib/icons';
 import { money, telHref } from '../lib/format';
@@ -38,7 +39,7 @@ function SignIn({ slug }: { slug: string }) {
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const send = async () => {
     if (!ok || !agree || wait > 0 || sending) return; setSending(true); setErr(null);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/s/${slug}/profile`, data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString() } } });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: publicUrl(`/s/${slug}/profile`), data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString() } } });
     setSending(false);
     if (error) { setErr(/rate|limit/i.test(error.message) ? m.profile.errorRate : m.profile.errorSend); return; }
     setSent(true); setWait(60); setCode('');

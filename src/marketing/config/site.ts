@@ -1,6 +1,8 @@
+import { PUBLIC_SITE_URL } from '../../lib/publicUrl';
+
 export const SITE = {
   name: 'Renvio',
-  url: 'https://www.renvio.tech',
+  url: PUBLIC_SITE_URL,
   /**
    * Контакты для страницы «Контакты» и подвала. Пустые поля не показываются.
    * Впишите реальные данные, например: phone: '+7 777 000 00 00', whatsapp: '77770000000', email: 'hello@renvio.tech'.

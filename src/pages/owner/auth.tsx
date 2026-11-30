@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ownerRequest } from '../../lib/ownerSession'
 import { supabase } from '../../lib/supabase'
+import { publicUrl } from '../../lib/publicUrl'
 import { PasswordInput } from '../../components/PasswordInput'
 
 export function SetInitialPassword() {
@@ -29,7 +30,7 @@ export function Login({ slug }: { slug: string }) {
   const sendResetMail = async () => {
     setMailMessage(''); setMailBusy(true)
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail.trim(), { redirectTo: `${window.location.origin}${window.location.pathname}` })
+      const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail.trim(), { redirectTo: publicUrl(window.location.pathname) })
       setMailMessage(error && /rate|seconds|limit/i.test(error.message) ? 'Слишком часто. Подождите минуту и повторите.' : 'Если такая почта есть в системе, мы отправили на неё ссылку для установки пароля. Проверьте входящие и папку «Спам».')
     } catch { setMailMessage('Не удалось отправить письмо. Проверьте соединение и повторите.') } finally { setMailBusy(false) }
   }

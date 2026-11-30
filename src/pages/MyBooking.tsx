@@ -10,6 +10,7 @@ import {
 } from '../lib/api';
 import { money, telHref } from '../lib/format';
 import { allTokens, allWaitlistTokens, saveToken } from '../lib/tokens';
+import { publicUrl } from '../lib/publicUrl';
 import { Calendar, Check, Copy, Phone } from '../lib/icons';
 import { CustomerTelegramOptIn } from '../components/CustomerTelegramOptIn';
 import { PushOptIn } from '../components/PushOptIn';
@@ -205,7 +206,7 @@ function BookingCard({ b, d, m, index, total, visitActions, archived = false, op
     setNote(m.my.calendarNote);
   };
   const copy = async () => {
-    const link = `${window.location.origin}/s/${b.slug}/booking#t=${d.token}`;
+    const link = publicUrl(`/s/${b.slug}/booking#t=${d.token}`);
     try { await navigator.clipboard.writeText(link); setNote(m.my.linkCopied); }
     catch { setNote(m.my.linkFailed(link)); }
   };

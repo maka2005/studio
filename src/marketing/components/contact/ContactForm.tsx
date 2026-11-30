@@ -1,6 +1,7 @@
 import { maskPhone } from '../../../lib/phone';
 import { attributionPayload } from '../../../lib/attribution';
 import { getFunnelSessionId, trackEvent } from '../../../lib/observability';
+import { publicUrl } from '../../../lib/publicUrl';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { businessTypes } from '../../data/content';
@@ -101,7 +102,7 @@ export function ContactForm() {
       );
     }
     if (result?.mode === 'demo' && result.slug) {
-      const bookingUrl = `${window.location.origin}/s/${result.slug}`;
+      const bookingUrl = publicUrl(`/s/${result.slug}`);
       return (
         <div className="contact-form contact-form--success" role="status">
           <h2>{formCopy.success.demoReadyTitle}</h2>
@@ -134,7 +135,7 @@ export function ContactForm() {
       );
     }
     if (result?.mode === 'connect' && result.slug) {
-      const bookingUrl = `${window.location.origin}/s/${result.slug}`;
+      const bookingUrl = publicUrl(`/s/${result.slug}`);
       const trialEndsAt = result.trialEndsAt ? new Date(result.trialEndsAt) : trialEnd;
       return (
         <div className="contact-form contact-form--success" role="status">

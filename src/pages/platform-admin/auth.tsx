@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Logo } from '../../components/BrandMark';
 import { PasswordInput } from '../../components/PasswordInput';
 import { supabase } from '../../lib/supabase';
+import { publicUrl } from '../../lib/publicUrl';
 import { platformAuth } from './shared';
 
 export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
@@ -10,7 +11,7 @@ export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
     setErr(''); setInfo('');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Введите свой email в поле выше, и мы отправим ссылку для нового пароля.'); return; }
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/platform/admin` });
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: publicUrl('/platform/admin') });
       if (error && /rate|seconds|limit/i.test(error.message)) setErr('Слишком часто. Подождите минуту и повторите.');
       else setInfo('Если такой аккаунт есть, мы отправили на почту ссылку для установки пароля. Проверьте входящие и папку «Спам».');
     } catch { setErr('Не удалось отправить письмо. Проверьте соединение и повторите.'); }

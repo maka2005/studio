@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { assetUrl, type Ctx } from '../lib/tenant';
+import { publicUrl } from '../lib/publicUrl';
 import { ArrowLeft, Copy, Download } from '../lib/icons';
 import { TenantImage } from '../components/TenantImage';
 import { installEvent, isStandalone, subscribeInstall } from '../lib/install';
@@ -47,7 +48,7 @@ export function Install() {
     setNote('Этот браузер не предлагает установку одной кнопкой. Выполните шаги ниже для вашего устройства.'); steps.current?.scrollIntoView();
   };
   const copy = async () => {
-    const link = `${window.location.origin}/s/${b.slug}/`;
+    const link = publicUrl(`/s/${b.slug}/`);
     try { await navigator.clipboard.writeText(link); setCopied('Ссылка скопирована. Вставьте её в адресную строку Safari или Chrome.'); }
     catch { setCopied(`Не удалось скопировать автоматически. Ссылка: ${link}`); }
   };
