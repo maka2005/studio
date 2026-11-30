@@ -39,17 +39,14 @@ Deno.serve(withEdgeObservability('billing-dunning-dispatch', async (req) => {
   const cronSecret=env('CRON_SECRET');
   if(cronSecret.length<16||!safeEqual(req.headers.get('x-cron-secret')||'',cronSecret))return new Response('forbidden',{status:403});
 
-  // Почта: SMTP (например Gmail с паролем приложения) или Resend. SMTP приоритетнее, если заданы SMTP_USER и SMTP_PASS.
-  const smtpUser=env('SMTP_USER');
+  // Письма Renvio отправляются через доменную почту PS.KZ; пароль задаётся только в Supabase Secrets.
+  const smtpUser='renvio.system@renvio.tech';
   const smtpPass=env('SMTP_PASS');
-  const useSmtp=Boolean(smtpUser&&smtpPass);
-  const apiKey=env('RESEND_API_KEY');
-  const from=env('BILLING_EMAIL_FROM')||(useSmtp?`Renvio <${smtpUser}>`:'');
-  const supportEmail=env('BILLING_SUPPORT_EMAIL')||(useSmtp?smtpUser:'');
+  const from='Renvio <renvio.system@renvio.tech>';
+  const supportEmail='renvio.system@renvio.tech';
   const siteUrl=env('SITE_URL');
-  if((!useSmtp&&!apiKey)||!from||!supportEmail||!siteUrl||!/^\S+@\S+\.\S+$/.test(supportEmail))return Response.json({enabled:false,reason:'email_provider_not_configured'});
-  const smtpPort=Number(env('SMTP_PORT')||465);
-  const transporter=useSmtp?nodemailer.createTransport({host:env('SMTP_HOST')||'smtp.gmail.com',port:smtpPort,secure:smtpPort===465,auth:{user:smtpUser,pass:smtpPass}}):null;
+  if(!smtpPass||!siteUrl)return Response.json({enabled:false,reason:'email_provider_not_configured'});
+  const transporter=nodemailer.createTransport({host:'srv-plesk57.ps.kz',port:465,secure:true,auth:{user:smtpUser,pass:smtpPass}});
 
   const admin=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'));
   const {error:enqueueError}=await admin.rpc('enqueue_platform_billing_reminders');
@@ -69,24 +66,11 @@ Deno.serve(withEdgeObservability('billing-dunning-dispatch', async (req) => {
       }
       const {subject,html,text}=emailContent(job.kind,job.payload,siteUrl,supportEmail);
       let messageId='';
-      if(transporter){
-        try{
-          const info=await transporter.sendMail({from,to:job.recipient_email,replyTo:supportEmail,subject,html,text});
-          messageId=String(info.messageId??'smtp');
-        }catch(smtpError){
-          await admin.rpc('finish_platform_billing_email',{p_id:job.id,p_sent:false,p_error:redact((smtpError as Error).message,200)});failed++;continue;
-        }
-      }else{
-        const response=await fetch('https://api.resend.com/emails',{
-          method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':job.dedupe_key},
-          body:JSON.stringify({from,to:[job.recipient_email],reply_to:supportEmail,subject,html,text}),signal:AbortSignal.timeout(10000),
-        });
-        const result=await response.json().catch(()=>({}));
-        if(!response.ok||!result.id){
-          const message=redact(result.message??`email_provider_http_${response.status}`,200);
-          await admin.rpc('finish_platform_billing_email',{p_id:job.id,p_sent:false,p_error:message});failed++;continue;
-        }
-        messageId=String(result.id);
+      try{
+        const info=await transporter.sendMail({from,to:job.recipient_email,replyTo:supportEmail,subject,html,text});
+        messageId=String(info.messageId??'smtp');
+      }catch(smtpError){
+        await admin.rpc('finish_platform_billing_email',{p_id:job.id,p_sent:false,p_error:redact((smtpError as Error).message,200)});failed++;continue;
       }
       const {error:finishError}=await admin.rpc('finish_platform_billing_email',{p_id:job.id,p_sent:true,p_message_id:messageId});
       if(finishError)throw finishError;

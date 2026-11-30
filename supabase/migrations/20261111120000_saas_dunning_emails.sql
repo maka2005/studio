@@ -166,7 +166,7 @@ grant execute on function public.enqueue_platform_billing_reminders(),public.lea
   public.finish_platform_billing_email(uuid,boolean,text,text) to service_role;
 
 -- Existing CRON_SECRET in Vault protects the Edge Function. It stays disabled for email
--- until RESEND_API_KEY, BILLING_EMAIL_FROM, and BILLING_SUPPORT_EMAIL are configured.
+-- until SMTP_PASS and SITE_URL are configured for the Renvio domain mailbox.
 do $$
 begin
   if exists(select 1 from pg_extension where extname='pg_cron') and exists(select 1 from pg_extension where extname='pg_net') then

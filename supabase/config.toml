@@ -6,4 +6,19 @@ additional_redirect_urls = [
   "https://www.renvio.tech/**",
   "http://localhost:5173/**",
   "http://127.0.0.1:5173/**",
+  "https://studio-hs-projects-9884e266.vercel.app/",
+  "https://studio-hs-projects-9884e266.vercel.app/**",
+  "https://studio-*-hs-projects-9884e266.vercel.app",
+  "https://studio-*-hs-projects-9884e266.vercel.app/**",
 ]
+
+# Транзакционная почта Auth уходит через ящик домена на сервере PS.KZ.
+# Пароль не хранится в репозитории: передайте SUPABASE_AUTH_SMTP_PASS при `supabase config push`.
+[auth.email.smtp]
+enabled = true
+host = "srv-plesk57.ps.kz"
+port = 465
+user = "renvio.system@renvio.tech"
+pass = "env(SUPABASE_AUTH_SMTP_PASS)"
+admin_email = "renvio.system@renvio.tech"
+sender_name = "Renvio"
