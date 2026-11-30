@@ -1,20 +1,25 @@
 # Чек-лист запуска Renvio
 
-Сейчас сайт живёт на `https://studio-omega-lemon-53.vercel.app`.
-Канонический адрес в коде — `https://servio.kz`, **домен ещё не куплен**.
+Основной адрес сайта — `https://www.renvio.tech`: он канонический, `renvio.tech` редиректит на `www` (308).
+Домен куплен и подключён в Vercel; старые `*.vercel.app`-алиасы перенаправляются на основной домен.
 
-## Домен (купить позже)
+## Домен (подключён)
 
-- [ ] Купить `servio.kz` (при желании также `renvio.kz` для переадресации).
-- [ ] Добавить домен в Vercel: Project → Settings → Domains → Add. Настроить A/AAAA и `www`-redirect по подсказке Vercel.
-- [ ] В Supabase → Authentication → URL Configuration добавить новый Site URL и Redirect URLs (`https://servio.kz/**`), иначе вход владельца и восстановление пароля будут уводить на старый адрес.
-- [ ] Заменить домен во всех захардкоженных местах:
+- [x] Купить `renvio.tech` и подключить его в Vercel: Project → Settings → Domains.
+- [x] Настроить `renvio.tech → www.renvio.tech` (308) и `www.renvio.tech` как основной домен.
+- [x] Заменить домен во всех захардкоженных местах:
   - `src/marketing/config/site.ts` → `SITE.url`
-  - `scripts/prerender-marketing.mjs` → `const site`
-  - `index.html` → canonical и `hreflang`
-  - `public/sitemap.xml` → все `<loc>`
-  - `vercel.json` → при необходимости обновить rewrites/headers
-- [ ] Проверить после переезда: `curl -I https://servio.kz/offer` → 200, каноникал и hreflang указывают на новый домен, `/api/health` отвечает JSON, CSP в режиме enforce.
+  - `scripts/prerender-marketing.mjs` → `const site` и hreflang
+  - `index.html` → canonical, `hreflang`, Open Graph и Twitter
+  - `public/robots.txt` → `Sitemap`
+  - `public/sitemap.xml` → все `<loc>` и `image:loc`
+  - `api/health.js` → запасной `origin`
+  - `vercel.json` → 308-редиректы старых `*.vercel.app`-алиасов
+- [x] В Supabase Auth выставлены `Site URL = https://www.renvio.tech` и Redirect URLs `https://www.renvio.tech/**` (плюс localhost для разработки). Старые `*.vercel.app`-адреса удалены из списка. Конфигурация зафиксирована в `supabase/config.toml`, применяется командой `npx supabase config push`.
+- [ ] Проверить DNS домена: `npx vercel domains inspect renvio.tech`. Сейчас текущие NS — `ns1/ns2/ns3.ps.kz`, а Vercel ожидает `ns1/ns2.vercel-dns.com`. Если записи A/CNAME управляются вручную и сайт открывается — можно оставить; иначе переключить NS на Vercel.
+- [ ] Проверить после переезда: `curl.exe -I https://www.renvio.tech/offer` → 200, каноникал и hreflang указывают на `https://www.renvio.tech`, `/api/health` отвечает JSON, CSP в режиме enforce.
+- [ ] Проверить редиректы: `curl.exe -I https://renvio.tech/` → 308 на `https://www.renvio.tech/`, старые `*.vercel.app`-алиасы → 308 на основной домен.
+- [ ] Добавить сайт в Google Search Console и Яндекс.Вебмастер, подтвердить владение и отправить `https://www.renvio.tech/sitemap.xml`.
 - [ ] Кастомные домены клиентов (enterprise) остаются за feature flag — включать отдельно после появления первого такого клиента.
 
 ## Юридическая часть
@@ -41,4 +46,4 @@
 - Три тарифа: START 15 000 ₸, PRO 25 000 ₸, BUSINESS 49 000 ₸; лимиты PRO намеренно не уменьшались.
 - `/offer` и `/privacy` работают на RU/KK, prerender, sitemap, `x-default` и rewrites в Vercel настроены.
 - Ручная оплата: заявка владельца → подтверждение админом → активация подписки.
-- Прод-смок 25/25, мобильные 390/360/320px без горизонтальной прокрутки.
+- Прод-смок 31/31 на `https://www.renvio.tech` (2026-12-01), мобильные 390/360/320px без горизонтальной прокрутки.

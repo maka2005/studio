@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const distIndex = path.join(root, 'dist', 'index.html');
-const site = 'https://servio.kz';
+const site = 'https://www.renvio.tech';
 const routes = [
   {
     route: '/',
@@ -81,13 +81,16 @@ function applyMeta(template, r) {
   html = upsert(html, /<title>[\s\S]*?<\/title>/i, `<title>${esc(r.title)}</title>`);
   html = upsert(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${esc(r.description)}" />`);
   html = upsert(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${url}" />`);
+  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="ru"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="ru" href="${url}?lang=ru" />`);
+  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="kk"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="kk" href="${url}?lang=kk" />`);
+  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="ru-KZ"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="ru-KZ" href="${url}?lang=ru" />`);
+  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="kk-KZ"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="kk-KZ" href="${url}?lang=kk" />`);
   html = upsert(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${esc(r.title)}" />`);
   html = upsert(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${esc(r.description)}" />`);
   html = upsert(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${url}" />`);
   html = upsert(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${esc(r.title)}" />`);
   html = upsert(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${esc(r.description)}" />`);
   html = upsert(html, /<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="x-default" href="${url}" />`);
-  // language alternates stay as ru/kk with ?lang=, pointing to this page
   return html;
 }
 

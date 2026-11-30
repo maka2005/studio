@@ -1,3 +1,7 @@
 *.zip
 supabase/.temp/
 work/
+.agents/
+skills-lock.json
+test-results/
+playwright-report/

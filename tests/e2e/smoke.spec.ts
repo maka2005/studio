@@ -253,3 +253,106 @@ test('ключевые страницы не переполняются по ш�
     }
   }
 });
+
+const CANONICAL_ORIGIN = 'https://www.renvio.tech';
+
+test('SEO: главная закрепляет основной домен в canonical, hreflang и Open Graph', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('body')).not.toHaveText('', { timeout: 15_000 });
+
+  const head = await page.evaluate(() => {
+    const attr = (selector: string, name: string) =>
+      document.querySelector(selector)?.getAttribute(name) ?? null;
+    return {
+      canonical: attr('link[rel="canonical"]', 'href'),
+      ru: attr('link[rel="alternate"][hreflang="ru"]', 'href'),
+      kk: attr('link[rel="alternate"][hreflang="kk"]', 'href'),
+      xDefault: attr('link[rel="alternate"][hreflang="x-default"]', 'href'),
+      robots: attr('meta[name="robots"]', 'content'),
+      ogUrl: attr('meta[property="og:url"]', 'content'),
+      html: document.documentElement.outerHTML,
+    };
+  });
+
+  expect(head.canonical).toBe(`${CANONICAL_ORIGIN}/`);
+  expect(head.ru).toBe(`${CANONICAL_ORIGIN}/?lang=ru`);
+  expect(head.kk).toBe(`${CANONICAL_ORIGIN}/?lang=kk`);
+  expect(head.xDefault).toBe(`${CANONICAL_ORIGIN}/`);
+  expect(head.robots).toContain('index, follow');
+  expect(head.ogUrl).toBe(`${CANONICAL_ORIGIN}/`);
+  expect(head.html).not.toContain('servio.kz');
+});
+
+test('SEO: внутренние страницы обновляют canonical и hreflang основного домена', async ({
+  page,
+}) => {
+  for (const route of ['/features', '/pricing', '/contact', '/privacy', '/offer']) {
+    const res = await page.goto(route);
+    expect(res?.ok(), route).toBeTruthy();
+
+    // Локальный vite preview отдаёт SPA index.html, поэтому ждём метаданные после гидратации.
+    await expect
+      .poll(() => page.locator('link[rel="canonical"]').first().getAttribute('href'), {
+        timeout: 15_000,
+        message: `canonical для ${route}`,
+      })
+      .toBe(`${CANONICAL_ORIGIN}${route}`);
+
+    const head = await page.evaluate(() => {
+      const attr = (selector: string, name: string) =>
+        document.querySelector(selector)?.getAttribute(name) ?? null;
+      return {
+        ru: attr('link[rel="alternate"][hreflang="ru"]', 'href'),
+        xDefault: attr('link[rel="alternate"][hreflang="x-default"]', 'href'),
+        robots: attr('meta[name="robots"]', 'content'),
+        html: document.documentElement.outerHTML,
+      };
+    });
+
+    expect(head.ru, route).toBe(`${CANONICAL_ORIGIN}${route}?lang=ru`);
+    expect(head.xDefault, route).toBe(`${CANONICAL_ORIGIN}${route}`);
+    expect(head.robots, route).toContain('index, follow');
+    expect(head.html, route).not.toContain('servio.kz');
+  }
+});
+
+test('SEO: prerender отдаёт canonical и hreflang без JavaScript', async ({ request }) => {
+  test.skip(
+    /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(BASE),
+    'vite preview отдаёт SPA index.html; проверяется на Vercel',
+  );
+
+  for (const route of ['/features', '/pricing', '/contact', '/privacy', '/offer']) {
+    const res = await request.get(`${BASE}${route}`);
+    expect(res.ok(), route).toBeTruthy();
+    const html = await res.text();
+
+    expect(html, route).toContain(`<link rel="canonical" href="${CANONICAL_ORIGIN}${route}" />`);
+    expect(html, route).toContain(
+      `<link rel="alternate" hreflang="ru" href="${CANONICAL_ORIGIN}${route}?lang=ru" />`,
+    );
+    expect(html, route).toContain(
+      `<link rel="alternate" hreflang="x-default" href="${CANONICAL_ORIGIN}${route}" />`,
+    );
+    expect(html, route).not.toContain('servio.kz');
+  }
+});
+
+test('SEO: robots.txt и sitemap.xml указывают на основной домен', async ({ request }) => {
+  const robots = await request.get(`${BASE}/robots.txt`);
+  expect(robots.ok()).toBeTruthy();
+  const robotsText = await robots.text();
+  expect(robotsText).toContain('User-agent: *');
+  expect(robotsText).toContain('Allow: /');
+  expect(robotsText).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
+
+  const sitemap = await request.get(`${BASE}/sitemap.xml`);
+  expect(sitemap.ok()).toBeTruthy();
+  const sitemapText = await sitemap.text();
+  for (const route of ['/', '/features', '/pricing', '/contact', '/privacy', '/offer']) {
+    expect(sitemapText, route).toContain(`<loc>${CANONICAL_ORIGIN}${route}</loc>`);
+  }
+  expect(sitemapText).not.toContain('servio.kz');
+});

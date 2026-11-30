@@ -4,4 +4,4 @@ Disallow: /platform/
 Disallow: /api/
 Disallow: /s/
 
-Sitemap: https://servio.kz/sitemap.xml
+Sitemap: https://www.renvio.tech/sitemap.xml

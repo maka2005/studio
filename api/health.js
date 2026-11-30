@@ -49,7 +49,7 @@ async function handler(req, res) {
   const { url, anon } = config();
   const headers = anon ? { apikey: anon } : {};
   const configured = Boolean(url && anon);
-  const origin = process.env.SITE_URL || 'https://servio.kz';
+  const origin = process.env.SITE_URL || 'https://www.renvio.tech';
   const siteUrl = resolveSiteUrl();
   const [web, database, auth, edge] = await Promise.all([
     check('web', 'Веб-приложение', siteUrl),

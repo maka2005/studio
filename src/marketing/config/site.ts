@@ -1,9 +1,9 @@
 export const SITE = {
   name: 'Renvio',
-  url: 'https://servio.kz',
+  url: 'https://www.renvio.tech',
   /**
    * Контакты для страницы «Контакты» и подвала. Пустые поля не показываются.
-   * Впишите реальные данные, например: phone: '+7 777 000 00 00', whatsapp: '77770000000', email: 'hello@servio.kz'.
+   * Впишите реальные данные, например: phone: '+7 777 000 00 00', whatsapp: '77770000000', email: 'hello@renvio.tech'.
    */
   /**
    * Данные оператора персональных данных для /privacy и /offer.
