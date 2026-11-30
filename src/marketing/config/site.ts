@@ -5,7 +5,7 @@ export const SITE = {
   url: PUBLIC_SITE_URL,
   /**
    * Контакты для страницы «Контакты» и подвала. Пустые поля не показываются.
-   * Впишите реальные данные, например: phone: '+7 777 000 00 00', whatsapp: '77770000000', email: 'hello@renvio.tech'.
+   * Впишите реальные данные, например: phone: '+7 777 000 00 00', whatsapp: '77770000000'.
    */
   /**
    * Данные оператора персональных данных для /privacy и /offer.
@@ -24,7 +24,7 @@ export const SITE = {
   contacts: {
     phone: '',
     whatsapp: '',
-    email: '',
+    email: 'renvio.system@renvio.tech',
   },
 };
 
