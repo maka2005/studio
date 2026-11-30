@@ -5,7 +5,7 @@ import { hasPlaceholders, usePlatformLegal } from '../hooks/usePlatformLegal';
 import { Section } from '../components/ui/Section';
 import './PrivacyPage.scss';
 
-export const PRIVACY_UPDATED = '15 ноября 2026 г.';
+export const PRIVACY_UPDATED = '1 декабря 2026 г.';
 
 export function PrivacyPage() {
   const copy = useMarketingCopy();

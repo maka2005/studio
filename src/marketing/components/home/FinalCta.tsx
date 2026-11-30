@@ -42,6 +42,7 @@ export function FinalCta() {
           </label>
           <input
             id="cta-phone"
+            className="ym-disable-keys"
             type="tel"
             inputMode="tel"
             autoComplete="tel"

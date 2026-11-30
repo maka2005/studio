@@ -53,7 +53,7 @@
 - Язык: маркетинговая часть понимает `?lang=kk` и `?lang=ru`, выбор сохраняется в `localStorage['studio-locale']`. Переключатель RU/KK находится в шапке.
 
 ## Vercel
-Подключите репозиторий, команды по умолчанию (`npm run build`), задайте `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. `vercel.json` уже перенаправляет `/s/<slug>/…` на оболочку. В проде обязательны `SITE_URL` (без завершающего слеша) и `PLATFORM_PROXY_SECRET`. Для аналитики при желании задайте `VITE_GA_MEASUREMENT_ID`, `VITE_YANDEX_METRIKA_ID`, `VITE_SENTRY_DSN`.
+Подключите репозиторий, команды по умолчанию (`npm run build`), задайте `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. `vercel.json` уже перенаправляет `/s/<slug>/…` на оболочку. В проде обязательны `SITE_URL` (без завершающего слеша) и `PLATFORM_PROXY_SECRET`. Яндекс Метрика со счётчиком `114790123` уже включена на `www.renvio.tech` и работает только на маркетинговых маршрутах; `VITE_YANDEX_METRIKA_ID` нужен только для подмены счётчика или локальной проверки. Дополнительно можно задать `VITE_GA_MEASUREMENT_ID` и `VITE_SENTRY_DSN`.
 
 ## Новая студия
 `npm run tenant:new -- my-studio` → правка `tenants/my-studio/business.json`, картинки в `images/` (logo, hero, work*, icon-192.png, icon-512.png) → `npm run tenant:validate -- my-studio` → `npm run tenant:sql -- my-studio` → выполнить SQL → деплой. Ссылка: `/s/my-studio/`.

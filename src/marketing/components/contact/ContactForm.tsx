@@ -197,17 +197,17 @@ export function ContactForm() {
     <form className="contact-form" onSubmit={handleSubmit} noValidate>
       <div className="contact-form__field">
         <label htmlFor="businessName">{formCopy.labels.businessName}</label>
-        <input id="businessName" name="businessName" autoComplete="organization" value={form.businessName} onChange={update('businessName')} />
+        <input id="businessName" name="businessName" className="ym-disable-keys" autoComplete="organization" value={form.businessName} onChange={update('businessName')} />
       </div>
 
       <div className="contact-form__field">
         <label htmlFor="ownerName">{formCopy.labels.ownerName}</label>
-        <input id="ownerName" name="ownerName" autoComplete="name" value={form.ownerName} onChange={update('ownerName')} />
+        <input id="ownerName" name="ownerName" className="ym-disable-keys" autoComplete="name" value={form.ownerName} onChange={update('ownerName')} />
       </div>
 
       <div className="contact-form__field">
         <label htmlFor="ownerEmail">{formCopy.labels.ownerEmail}</label>
-        <input id="ownerEmail" name="ownerEmail" type="email" autoComplete="email" value={form.ownerEmail} onChange={update('ownerEmail')} />
+        <input id="ownerEmail" name="ownerEmail" className="ym-disable-keys" type="email" autoComplete="email" value={form.ownerEmail} onChange={update('ownerEmail')} />
       </div>
 
       <div className="contact-form__field">
@@ -215,6 +215,7 @@ export function ContactForm() {
         <input
           id="phone"
           name="phone"
+          className="ym-disable-keys"
           type="tel"
           autoComplete="tel"
           placeholder="+7 (777) 123-45-67"
@@ -269,12 +270,12 @@ export function ContactForm() {
 
       <div className="contact-form__field">
         <label htmlFor="comment">{formCopy.labels.comment}</label>
-        <textarea id="comment" name="comment" rows={4} value={form.comment} onChange={update('comment')} />
+        <textarea id="comment" name="comment" className="ym-disable-keys" rows={4} value={form.comment} onChange={update('comment')} />
       </div>
 
       <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
         <label htmlFor="hp_field">{formCopy.labels.hp}</label>
-        <input id="hp_field" name="hp_field" type="text" tabIndex={-1} autoComplete="off" value={form.hp ?? ''} onChange={update('hp')} />
+        <input id="hp_field" name="hp_field" className="ym-disable-keys" type="text" tabIndex={-1} autoComplete="off" value={form.hp ?? ''} onChange={update('hp')} />
       </div>
 
       <div className="contact-form__consent">
