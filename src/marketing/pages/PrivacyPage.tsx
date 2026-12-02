@@ -15,7 +15,9 @@ export function PrivacyPage() {
   const { operator, bin, address } = legal;
   const { email, phone } = contacts;
   const operatorLabel = operator || privacy.operatorFallback;
-  const operatorFull = `${operatorLabel}${bin ? `, БИН ${bin}` : ''}${address ? `, ${address}` : ''}`;
+  const operatorFull = hasPlaceholders(legal)
+    ? privacy.operatorFallback
+    : `${operatorLabel}${bin ? `, БИН ${bin}` : ''}${address ? `, ${address}` : ''}`;
   const hasContacts = Boolean(email || phone);
 
   return (
