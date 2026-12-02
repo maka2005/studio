@@ -235,11 +235,13 @@ export function Settings() {
   const { data, err, loading, reload } = useLoad<Row>('settings');
   const [trial, setTrial] = useState(''); const [grace, setGrace] = useState(''); const [msg, setMsg] = useState('');
   const [billingEnabled, setBillingEnabled] = useState(false);
+  const [saving, setSaving] = useState(false);
   useEffect(() => { if (data) { setTrial(String(data.trial_days ?? 14)); setGrace(String(data.grace_days ?? 5)); setBillingEnabled(data.billing_enabled === true); } }, [data]);
   const save = async (e: FormEvent) => {
-    e.preventDefault(); setMsg('');
-    try { await call('settings_set', { key: 'trial_days', value: Number(trial) }); await call('settings_set', { key: 'grace_days', value: Number(grace) }); await call('settings_set', { key: 'billing_enabled', value: billingEnabled }); await reload(); setMsg('Сохранено. Срок пробного доступа действует для новых подключений.'); }
+    e.preventDefault(); if (saving) return; setMsg(''); setSaving(true);
+    try { await call('settings_set', { key: 'trial_days', value: Number(trial) }); await call('settings_set', { key: 'grace_days', value: Number(grace) }); await call('settings_set', { key: 'billing_enabled', value: billingEnabled === true }); await reload(); setMsg('Сохранено. Срок пробного доступа действует для новых подключений.'); }
     catch (e2) { setMsg(errText(e2)); }
+    finally { setSaving(false); }
   };
   return (
     <>
@@ -250,7 +252,7 @@ export function Settings() {
       <label className="pf-check"><input type="checkbox" checked={billingEnabled} onChange={(e) => setBillingEnabled(e.target.checked)} /> Принимать оплату за подписки Renvio</label>
       <p className="muted small">Когда выключено, владельцы не могут отправить заявку на оплату, а администраторы — создать счёт или подтвердить платёж. Платежи клиентов внутри организаций не затрагиваются.</p>
       {msg && <p>{msg}</p>}
-      <button className="btn">Сохранить</button>
+      <button className="btn" disabled={saving || loading}>{saving ? 'Сохраняем…' : 'Сохранить'}</button>
     </form>
     </>
   );

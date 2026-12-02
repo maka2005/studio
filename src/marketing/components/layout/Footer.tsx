@@ -53,6 +53,15 @@ export function Footer() {
             <Logo height={16} />
           </p>
           <p className="footer__text">{t.footerDescription}</p>
+          <div className="footer__socials" aria-label={t.footerSocials}>
+            <b>{t.footerSocials}</b>
+            <a href="https://www.instagram.com/renvio_official/" target="_blank" rel="noopener noreferrer">
+              {t.footerInstagram}
+            </a>
+            <a href="https://t.me/RenvioSystem_bot" target="_blank" rel="noopener noreferrer">
+              {t.footerTelegram}
+            </a>
+          </div>
         </div>
 
         <nav className="footer__nav" aria-label={t.footerNavigation}>

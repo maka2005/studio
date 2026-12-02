@@ -698,7 +698,19 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
         rpc = { name: 'platform_mark_notifications_read', args: { p_actor: actor, p_ids: ids } }; break;
       }
       case 'settings': rpc = { name: 'platform_get_settings', args: { p_actor: actor } }; break;
-      case 'settings_set': rpc = { name: 'platform_set_setting', args: { p_actor: actor, p_key: str(body.key, 40), p_value: body.value ?? null } }; break;
+      case 'settings_set': {
+        const key = str(body.key, 40);
+        let value = body.value ?? null;
+        // Checkbox values from older cached admin bundles may arrive as strings.
+        // Store the billing gate as a JSON boolean either way, especially `false`.
+        if (key === 'billing_enabled') {
+          if (value === 'true') value = true;
+          if (value === 'false') value = false;
+          if (typeof value !== 'boolean') return json({ error: 'bad_value' }, 400);
+        }
+        rpc = { name: 'platform_set_setting', args: { p_actor: actor, p_key: key, p_value: value } };
+        break;
+      }
       case 'platform_legal_get': rpc = { name: 'platform_get_legal', args: { p_actor: actor } }; break;
       case 'funnel_summary': rpc = { name: 'platform_funnel_summary', args: { p_actor: actor, p_days: Math.min(365, Math.max(1, Number(body.days) || 30)) } }; break;
       case 'funnel_events': rpc = { name: 'platform_funnel_events_list', args: { p_actor: actor, p_limit: Math.min(100, Math.max(1, Number(body.limit) || 20)), p_offset: Math.max(0, Number(body.offset) || 0) } }; break;

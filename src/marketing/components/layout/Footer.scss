@@ -31,6 +31,28 @@
     line-height: 1.6;
   }
 
+  &__socials {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 20px;
+    font-size: 14px;
+
+    b {
+      flex-basis: 100%;
+    }
+
+    a {
+      color: $color-text-muted;
+      text-decoration: none;
+
+      &:hover {
+        color: $color-primary;
+      }
+    }
+  }
+
   &__contacts > b {
     margin-bottom: 2px;
   }

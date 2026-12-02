@@ -52,6 +52,9 @@ export interface Messages {
   closeMenu: string;
   language: string;
   footerDescription: string;
+  footerSocials: string;
+  footerInstagram: string;
+  footerTelegram: string;
   footerNavigation: string;
   footerForBusiness: string;
   footerLead: string;
@@ -110,6 +113,9 @@ const ru: Messages = {
   language: 'Язык',
   footerDescription:
     'Облачная система онлайн-записи и календаря для сервисов в Казахстане — от СТО до барбершопов.',
+  footerSocials: 'Мы в соцсетях',
+  footerInstagram: 'Instagram',
+  footerTelegram: 'Telegram-бот',
   footerNavigation: 'Навигация в подвале',
   footerForBusiness: 'Для сервисов с записью по времени',
   footerLead: 'Оставьте заявку — команда Renvio поможет с подключением.',
@@ -169,6 +175,9 @@ const kk: Messages = {
   language: 'Тіл',
   footerDescription:
     'Қазақстандағы сервистерге арналған бұлттық онлайн жазылу мен кесте жүйесі — СТО-дан барбершоптарға дейін.',
+  footerSocials: 'Әлеуметтік желілеріміз',
+  footerInstagram: 'Instagram',
+  footerTelegram: 'Telegram-бот',
   footerNavigation: 'Астыңғы навигация',
   footerForBusiness: 'Уақытқа жазылатын қызметтер үшін',
   footerLead: 'Өтініш қалдырыңыз — Renvio тобы қосуға көмектеседі.',
