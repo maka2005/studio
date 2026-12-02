@@ -17,7 +17,7 @@ additional_redirect_urls = [
 [auth.email.smtp]
 enabled = true
 host = "srv-plesk57.ps.kz"
-port = 465
+port = 587
 user = "renvio.system@renvio.tech"
 pass = "env(SUPABASE_AUTH_SMTP_PASS)"
 admin_email = "renvio.system@renvio.tech"
