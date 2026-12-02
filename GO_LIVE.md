@@ -24,7 +24,9 @@
 - [x] DNS проверен: `npx vercel domains inspect renvio.tech` показывает `configuration.misconfigured: false`. NS оставлены `ns1/ns2/ns3.ps.kz` намеренно: на них живут MX, SPF, DKIM, DMARC и почтовый сервер PS.KZ, а Vercel обслуживает сайт через вручную настроенные A/CNAME. Переезд NS на Vercel не обязателен и потребовал бы сначала продублировать все почтовые записи.
 - [x] Проверено 2026-12-02: `https://renvio.tech/offer` → 200, canonical и hreflang указывают на `renvio.tech`, `/api/health` отдаёт JSON со статусом `operational`, CSP включён в режиме enforce.
 - [x] Проверено: `https://renvio.tech/` → 200 (основной домен), `https://www.renvio.tech/` → 308 на `https://renvio.tech/`, старые `studio-hs-projects-9884e266.vercel.app` и `studio-git-main-...` → 308 на основной домен. Для этого Vercel Authentication переключён с «все домены, кроме кастомных» на «только preview»: production-URL публичны, preview-деплои по-прежнему закрыты SSO.
+- [x] Проверено 2026-12-02: реальное письмо Supabase Auth (`Confirm your email address`) содержит ссылку вида `https://ezqelrhialezszepehco.supabase.co/auth/v1/verify?...&redirect_to=https://renvio.tech` — после подтверждения пользователь попадает на основной домен без `www`. Тестовый пользователь после проверки удалён.
 - [x] Сайт проиндексирован и находится в Google и Яндексе (подтверждено владельцем). `sitemap.xml` доступен по адресу `https://renvio.tech/sitemap.xml`.
+- [ ] Добавить в Google Search Console и Яндекс Вебмастер свойство `https://renvio.tech` (без `www`) и заново отправить `https://renvio.tech/sitemap.xml`. Старое свойство `www` теперь только редиректит; данные индексации переносятся автоматически, но sitemap нужно привязать к новому свойству.
 - [ ] Кастомные домены клиентов (enterprise) остаются за feature flag — включать отдельно после появления первого такого клиента.
 
 ## Юридическая часть
