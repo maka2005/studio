@@ -13,6 +13,10 @@ additional_redirect_urls = [
   "https://studio-*-hs-projects-9884e266.vercel.app/**",
 ]
 
+[auth.email.template.recovery]
+subject = "Установите пароль для Renvio"
+content_path = "./supabase/recovery.html"
+
 # Транзакционная почта Auth уходит через ящик домена на сервере PS.KZ.
 # Пароль не хранится в репозитории: передайте SUPABASE_AUTH_SMTP_PASS при `supabase config push`.
 [auth.email.smtp]
