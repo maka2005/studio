@@ -11,6 +11,7 @@ interface FeatureDetailProps {
 export function FeatureDetail({ feature, index }: FeatureDetailProps) {
   const reversed = index % 2 === 1;
   const copy = useMarketingCopy();
+  const tallerPreview = feature.id === 'analytics' || feature.id === 'promo';
 
   return (
     <article className={`feature-detail ${reversed ? 'feature-detail--reversed' : ''}`}>
@@ -20,7 +21,7 @@ export function FeatureDetail({ feature, index }: FeatureDetailProps) {
         <p className="feature-detail__desc">{feature.description}</p>
       </div>
       <div className="feature-detail__visual">
-        <ScreenshotFrame label={copy.ui.screenshot(feature.title)} />
+        <ScreenshotFrame featureId={feature.id} label={copy.ui.screenshot(feature.title)} ratio={tallerPreview ? '16 / 11' : '16 / 10'} />
       </div>
     </article>
   );

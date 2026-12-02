@@ -59,7 +59,7 @@ interface MarketingCopyShape {
     pricing: SectionCopy & { more: string };
     roi: RoiCopy;
     faq: { eyebrow: string; title: string };
-    featuresIntro: { title: string; text: string };
+    featuresIntro: { title: string; text: string; previewNote: string; previewCta: string };
     pricingIntro: { title: string; text: string };
     pricingCompare: SectionCopy;
   };
@@ -267,6 +267,8 @@ const ru: MarketingCopyShape = {
     featuresIntro: {
       title: 'Возможности Renvio',
       text: 'Десять модулей для управления записями, расписанием, сотрудниками и аналитикой в одной системе.',
+      previewNote: 'Изображения ниже — демонстрационные макеты интерфейса, а не фотографии реальной админки.',
+      previewCta: 'Посмотрите, как Renvio будет работать в вашем сервисе. Попробуйте бесплатно.',
     },
     pricingIntro: {
       title: 'Тарифы Renvio',
@@ -770,6 +772,8 @@ const kk: MarketingCopyShape = {
     featuresIntro: {
       title: 'Renvio мүмкіндіктері',
       text: 'Жазылуларды, кестені, қызметкерлерді және аналитиканы бір жүйеде басқаруға арналған он модуль.',
+      previewNote: 'Төмендегі суреттер — интерфейстің демонстрациялық үлгілері, нақты әкімші панелінің фотосуреттері емес.',
+      previewCta: 'Renvio сіздің сервисіңізде қалай жұмыс істейтінін көріңіз. Тегін қолданып көріңіз.',
     },
     pricingIntro: {
       title: 'Renvio тарифтері',
