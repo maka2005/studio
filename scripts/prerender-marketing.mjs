@@ -4,6 +4,74 @@ import path from 'node:path';
 const root = process.cwd();
 const distIndex = path.join(root, 'dist', 'index.html');
 const site = 'https://www.renvio.tech';
+// Запасное значение, если база недоступна на этапе сборки. В проде срок приходит из platform_settings.trial_days.
+const fallbackTrialDays = 7;
+
+function envFileValue(name) {
+  for (const file of ['.env.local', '.env']) {
+    try {
+      const line = fs
+        .readFileSync(path.join(root, file), 'utf8')
+        .split(/\r?\n/)
+        .find((item) => item.startsWith(`${name}=`));
+      if (line) return line.slice(name.length + 1).trim().replace(/^['"]|['"]$/g, '');
+    } catch {
+      // Файла нет — читаем следующий источник.
+    }
+  }
+  return '';
+}
+
+function setting(name) {
+  return process.env[name] || envFileValue(name);
+}
+
+/** «1 день», «3 дня», «7 дней» — так же, как в src/marketing/lib/trial.ts. */
+function daysText(n) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  const word =
+    m10 === 1 && m100 !== 11
+      ? 'день'
+      : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)
+        ? 'дня'
+        : 'дней';
+  return `${n} ${word}`;
+}
+
+/** Срок пробного периода из базы: platform_settings.trial_days через public_plans. */
+async function loadTrialDays() {
+  const url = (setting('SUPABASE_URL') || setting('VITE_SUPABASE_URL')).replace(/\/+$/, '');
+  const anon = setting('SUPABASE_ANON_KEY') || setting('VITE_SUPABASE_ANON_KEY');
+  if (!url || !anon) {
+    console.warn(`prerender: Supabase env не задан, trial_days = ${fallbackTrialDays}`);
+    return fallbackTrialDays;
+  }
+  try {
+    const response = await fetch(`${url}/functions/v1/platform-admin`, {
+      method: 'POST',
+      headers: {
+        apikey: anon,
+        Authorization: `Bearer ${anon}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'public_plans' }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const json = await response.json();
+    const days = Number(json?.trial_days);
+    if (Number.isInteger(days) && days >= 1 && days <= 60) return days;
+    throw new Error(`некорректное значение trial_days: ${json?.trial_days}`);
+  } catch (error) {
+    console.warn(
+      `prerender: не удалось получить trial_days (${error.message}), используем ${fallbackTrialDays}`,
+    );
+    return fallbackTrialDays;
+  }
+}
+
+const trialText = daysText(await loadTrialDays());
 const routes = [
   {
     route: '/',
@@ -32,7 +100,7 @@ const routes = [
     h1: 'Тарифы Renvio',
     body: `<p>Одинаковые возможности, разные лимиты. START подойдёт небольшому сервису, PRO — команде с несколькими мастерами, BUSINESS — сети точек.</p>
 <ul><li><strong>START</strong> — 15 000 ₸/мес: 1 точка, до 3 сотрудников, 20 услуг и 300 записей в месяц.</li><li><strong>PRO</strong> — 25 000 ₸/мес: до 5 точек, 15 сотрудников, 100 услуг и 3 000 записей в месяц.</li><li><strong>BUSINESS</strong> — 49 000 ₸/мес: без ограничений по точкам, сотрудникам, услугам и записям, приоритетная поддержка.</li></ul>
-<p>Пробный период 14 дней бесплатно, доступ — сразу после подключения. Оплата безналичным переводом после пробного периода.</p>
+<p>Пробный период ${trialText} бесплатно, доступ — сразу после подключения. Оплата безналичным переводом после пробного периода.</p>
 <p><a href="/contact">Подключить Renvio</a> · <a href="/features">Возможности</a></p>`,
   },
   {
@@ -42,7 +110,7 @@ const routes = [
     description: 'Условия подключения и оплаты подписки Renvio: акцепт, тарифы, порядок безналичного перевода, права и обязанности сторон.',
     h1: 'Публичная оферта на подключение к сервису Renvio',
     body: `<p>Документ определяет порядок предоставления доступа к сервису Renvio и оплаты подписки. Акцептом оферты считается заявка на подключение, регистрация организации или оплата подписки.</p>
-<p>Оплата производится безналичным переводом на реквизиты, направленные менеджером. Подписка активируется после поступления средств. Новым клиентам предоставляется бесплатный пробный период 14 дней.</p>
+<p>Оплата производится безналичным переводом на реквизиты, направленные менеджером. Подписка активируется после поступления средств. Новым клиентам предоставляется бесплатный пробный период ${trialText}.</p>
 <p>Полный текст оферты с актуальными реквизитами оператора и контактами доступен при открытии страницы в браузере.</p>
 <p><a href="/">На главную</a> · <a href="/privacy">Политика конфиденциальности</a> · <a href="/contact">Контакты</a></p>`,
   },
