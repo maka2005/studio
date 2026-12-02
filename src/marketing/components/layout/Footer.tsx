@@ -7,6 +7,24 @@ import './Footer.scss';
 
 type Health = 'loading' | 'operational' | 'degraded' | 'outage' | 'unknown';
 
+function InstagramIcon() {
+  return (
+    <svg className="footer__social-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="17.5" cy="6.8" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function TelegramIcon() {
+  return (
+    <svg className="footer__social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M21.7 3.3 18.5 20c-.24 1.2-.88 1.5-1.79.94l-4.95-3.65-2.39 2.3c-.26.26-.48.48-.98.48l.35-5.04 9.18-8.3c.4-.35-.09-.55-.62-.2L6.06 13.72l-4.83-1.51c-1.05-.33-1.07-1.05.22-1.56L20.34 3.1c.87-.32 1.63.21 1.36 1.56Z" />
+    </svg>
+  );
+}
+
 function useHealth(): Health {
   const [state, setState] = useState<Health>('loading');
   useEffect(() => {
@@ -56,9 +74,11 @@ export function Footer() {
           <div className="footer__socials" aria-label={t.footerSocials}>
             <b>{t.footerSocials}</b>
             <a href="https://www.instagram.com/renvio_official/" target="_blank" rel="noopener noreferrer">
+              <InstagramIcon />
               {t.footerInstagram}
             </a>
             <a href="https://t.me/RenvioSystem_bot" target="_blank" rel="noopener noreferrer">
+              <TelegramIcon />
               {t.footerTelegram}
             </a>
           </div>

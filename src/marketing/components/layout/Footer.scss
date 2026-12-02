@@ -44,6 +44,10 @@
     }
 
     a {
+      display: inline-flex;
+      min-height: 36px;
+      align-items: center;
+      gap: 8px;
       color: $color-text-muted;
       text-decoration: none;
 
@@ -51,6 +55,12 @@
         color: $color-primary;
       }
     }
+  }
+
+  &__social-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
   }
 
   &__contacts > b {
