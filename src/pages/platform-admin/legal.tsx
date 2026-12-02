@@ -185,7 +185,7 @@ export function PlatformLegal() {
           появятся в подвале сайта и на странице «Контакты».
         </p>
         <div className="row wrap">
-          <a href="/offer" target="_blank" rel="noreferrer">Публичная оферта →</a>
+          <a href="/offer" target="_blank" rel="noreferrer">Условия раннего доступа →</a>
           <a href="/privacy" target="_blank" rel="noreferrer">Политика конфиденциальности →</a>
         </div>
       </section>
