@@ -26,7 +26,7 @@
 - [x] Проверено: `https://renvio.tech/` → 200 (основной домен), `https://www.renvio.tech/` → 308 на `https://renvio.tech/`, старые `studio-hs-projects-9884e266.vercel.app` и `studio-git-main-...` → 308 на основной домен. Для этого Vercel Authentication переключён с «все домены, кроме кастомных» на «только preview»: production-URL публичны, preview-деплои по-прежнему закрыты SSO.
 - [x] Проверено 2026-12-02: реальное письмо Supabase Auth (`Confirm your email address`) содержит ссылку вида `https://ezqelrhialezszepehco.supabase.co/auth/v1/verify?...&redirect_to=https://renvio.tech` — после подтверждения пользователь попадает на основной домен без `www`. Тестовый пользователь после проверки удалён.
 - [x] Сайт проиндексирован и находится в Google и Яндексе (подтверждено владельцем). `sitemap.xml` доступен по адресу `https://renvio.tech/sitemap.xml`.
-- [ ] Добавить в Google Search Console и Яндекс Вебмастер свойство `https://renvio.tech` (без `www`) и заново отправить `https://renvio.tech/sitemap.xml`. Старое свойство `www` теперь только редиректит; данные индексации переносятся автоматически, но sitemap нужно привязать к новому свойству.
+- [x] В Google Search Console и Яндекс Вебмастер добавлено свойство `https://renvio.tech` (без `www`), sitemap `https://renvio.tech/sitemap.xml` отправлен повторно (2026-12-02). Подтверждение владения работает через TXT-записи `google-site-verification` и `yandex-verification` на apex; `sitemap.xml` отдаёт 200 (`application/xml`), `robots.txt` — 200. Старое свойство `www` теперь только редиректит.
 - [ ] Кастомные домены клиентов (enterprise) остаются за feature flag — включать отдельно после появления первого такого клиента.
 
 ## Юридическая часть
