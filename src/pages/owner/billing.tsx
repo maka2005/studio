@@ -45,11 +45,13 @@ function ManualPaymentRequest({ slug, onSubmitted }: { slug: string; onSubmitted
   })
 
   return <section className="card col">
-    <b>Оплата подписки переводом</b>
-    <p className="muted small">Выберите тариф и период. Мы создадим заявку, пришлём реквизиты для перевода и активируем подписку после подтверждения оплаты. Автоматического списания нет.</p>
+    <b>{plans.data?.length === 0 ? 'Бесплатный ранний доступ' : 'Оплата подписки переводом'}</b>
+    {plans.data?.length === 0
+      ? <p className="muted small">Сейчас Renvio работает в режиме раннего доступа. Новым организациям предоставляется 14 дней бесплатно; запросы на оплату пока отключены.</p>
+      : <p className="muted small">Выберите тариф и период. Мы создадим заявку, пришлём реквизиты для перевода и активируем подписку после подтверждения оплаты. Автоматического списания нет.</p>}
     {plans.isPending && <p className="muted small">Загружаем тарифы…</p>}
     {plans.isError && <p className="err small">Не удалось загрузить тарифы: {errText(plans.error)}.</p>}
-    {plans.data?.length === 0 && <p className="muted small">Тарифы пока не настроены. Напишите в поддержку.</p>}
+    {plans.data?.length === 0 && <p className="muted small">Об оплате сообщим после запуска приёма платежей.</p>}
     {selected && <form className="col" onSubmit={(e) => { e.preventDefault(); setMsg(''); send.mutate() }}>
       <label className="pf-label">Тариф
         <select className="field" value={selected.code} onChange={(e) => setPlan(e.target.value)}>

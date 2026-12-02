@@ -234,18 +234,21 @@ export function PlatformNotifications() {
 export function Settings() {
   const { data, err, loading, reload } = useLoad<Row>('settings');
   const [trial, setTrial] = useState(''); const [grace, setGrace] = useState(''); const [msg, setMsg] = useState('');
-  useEffect(() => { if (data) { setTrial(String(data.trial_days ?? 14)); setGrace(String(data.grace_days ?? 5)); } }, [data]);
+  const [billingEnabled, setBillingEnabled] = useState(false);
+  useEffect(() => { if (data) { setTrial(String(data.trial_days ?? 14)); setGrace(String(data.grace_days ?? 5)); setBillingEnabled(data.billing_enabled === true); } }, [data]);
   const save = async (e: FormEvent) => {
     e.preventDefault(); setMsg('');
-    try { await call('settings_set', { key: 'trial_days', value: Number(trial) }); await call('settings_set', { key: 'grace_days', value: Number(grace) }); await reload(); setMsg('Сохранено. Новые значения действуют для новых подписок и продлений.'); }
+    try { await call('settings_set', { key: 'trial_days', value: Number(trial) }); await call('settings_set', { key: 'grace_days', value: Number(grace) }); await call('settings_set', { key: 'billing_enabled', value: billingEnabled }); await reload(); setMsg('Сохранено. Срок пробного доступа действует для новых подключений.'); }
     catch (e2) { setMsg(errText(e2)); }
   };
   return (
     <>
       <State err={err} loading={loading && !data} />
       <form className="card col pf-form" onSubmit={save}><h2>Настройки</h2>
-      <label className="pf-label">Пробный период, дней (1–90)<input className="field" type="number" min={1} max={90} value={trial} onChange={(e) => setTrial(e.target.value)} /></label>
+      <label className="pf-label">Бесплатный доступ, дней (1–90)<input className="field" type="number" min={1} max={90} value={trial} onChange={(e) => setTrial(e.target.value)} /></label>
       <label className="pf-label">Grace-период, дней (0–30)<input className="field" type="number" min={0} max={30} value={grace} onChange={(e) => setGrace(e.target.value)} /></label>
+      <label className="pf-check"><input type="checkbox" checked={billingEnabled} onChange={(e) => setBillingEnabled(e.target.checked)} /> Принимать оплату за подписки Renvio</label>
+      <p className="muted small">Когда выключено, владельцы не могут отправить заявку на оплату, а администраторы — создать счёт или подтвердить платёж. Платежи клиентов внутри организаций не затрагиваются.</p>
       {msg && <p>{msg}</p>}
       <button className="btn">Сохранить</button>
     </form>
