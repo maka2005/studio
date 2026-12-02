@@ -254,7 +254,7 @@ test('ключевые страницы не переполняются по ш�
   }
 });
 
-const CANONICAL_ORIGIN = 'https://www.renvio.tech';
+const CANONICAL_ORIGIN = 'https://renvio.tech';
 
 test('SEO: главная закрепляет основной домен в canonical, hreflang и Open Graph', async ({
   page,

@@ -1,6 +1,6 @@
 // Публичный адрес сайта. Ссылки в письмах и «поделиться» не должны зависеть от
 // того, открыл ли пользователь устаревший vercel.app-алиас или preview-домен.
-export const PUBLIC_SITE_URL = 'https://www.renvio.tech';
+export const PUBLIC_SITE_URL = 'https://renvio.tech';
 
 type LocationLike = { hostname: string; origin: string };
 

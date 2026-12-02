@@ -1,8 +1,9 @@
 project_id = "ezqelrhialezszepehco"
 
 [auth]
-site_url = "https://www.renvio.tech"
+site_url = "https://renvio.tech"
 additional_redirect_urls = [
+  "https://renvio.tech/**",
   "https://www.renvio.tech/**",
   "http://localhost:5173/**",
   "http://127.0.0.1:5173/**",

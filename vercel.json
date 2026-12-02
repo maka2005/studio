@@ -114,19 +114,19 @@
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "studio-omega-lemon-53.vercel.app" }],
-      "destination": "https://www.renvio.tech/$1",
+      "destination": "https://renvio.tech/$1",
       "permanent": true
     },
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "studio-hs-projects-9884e266.vercel.app" }],
-      "destination": "https://www.renvio.tech/$1",
+      "destination": "https://renvio.tech/$1",
       "permanent": true
     },
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "studio-git-main-hs-projects-9884e266.vercel.app" }],
-      "destination": "https://www.renvio.tech/$1",
+      "destination": "https://renvio.tech/$1",
       "permanent": true
     }
   ],

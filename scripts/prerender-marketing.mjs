@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const distIndex = path.join(root, 'dist', 'index.html');
-const site = 'https://www.renvio.tech';
+const site = 'https://renvio.tech';
 // Запасное значение, если база недоступна на этапе сборки. В проде срок приходит из platform_settings.trial_days.
 const fallbackTrialDays = 7;
 
