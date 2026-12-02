@@ -176,8 +176,8 @@ const kk: Messages = {
   footerDescription:
     'Қазақстандағы сервистерге арналған бұлттық онлайн жазылу мен кесте жүйесі — СТО-дан барбершоптарға дейін.',
   footerSocials: 'Әлеуметтік желілеріміз',
-  footerInstagram: 'Instagram',
-  footerTelegram: 'Telegram-бот',
+  footerInstagram: 'Instagram парақшасы',
+  footerTelegram: 'Telegram боты',
   footerNavigation: 'Астыңғы навигация',
   footerForBusiness: 'Уақытқа жазылатын қызметтер үшін',
   footerLead: 'Өтініш қалдырыңыз — Renvio тобы қосуға көмектеседі.',
