@@ -2,6 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /platform/
 Disallow: /api/
-Disallow: /s/
 
 Sitemap: https://renvio.tech/sitemap.xml

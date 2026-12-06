@@ -39,7 +39,7 @@
       ]
     },
     {
-      "source": "/(favicon.svg|og-image.png)",
+      "source": "/(favicon.svg|og-image.png|og-renvio.png|og-renvio.svg)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -62,8 +62,36 @@
         {
           "key": "Cache-Control",
           "value": "private, no-store, max-age=0"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/s/:slug/booking(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/s/:slug/waitlist(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/s/:slug/profile(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/s/:slug/install(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/s/:slug/legal(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
+      "source": "/status",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
     },
     {
       "source": "/platform/admin(.*)",
@@ -111,6 +139,12 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.renvio.tech" }],
+      "destination": "https://renvio.tech/$1",
+      "permanent": true
+    },
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "studio-omega-lemon-53.vercel.app" }],

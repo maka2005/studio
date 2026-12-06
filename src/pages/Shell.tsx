@@ -11,6 +11,29 @@ import { TenantImage } from '../components/TenantImage';
 import { fetchBookingOpen } from '../lib/api';
 import { useClientMessages } from '../lib/clientLocale';
 import { useLocale } from '../lib/locale';
+import { publicUrl } from '../lib/publicUrl';
+import { BUSINESS_TYPES } from '../lib/businessTypes';
+
+function setSeoMeta(attr: 'name' | 'property', key: string, value: string) {
+  let meta = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute(attr, key);
+    document.head.appendChild(meta);
+  }
+  meta.content = value;
+}
+
+function setCanonical(url: string) {
+  let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = url;
+}
+
 export function Shell() {
   const { slug = '' } = useParams();
   const location = useLocation();
@@ -24,10 +47,90 @@ export function Shell() {
   const b = q.data;
   useEffect(() => {
     if (!b) return;
-    document.title = b.name; document.documentElement.style.setProperty('--accent', b.accent);
+    const base = `/s/${slug}`;
+    const pathname = location.pathname.replace(/\/+$/, '') || base;
+    const isPublicLanding = pathname === base;
+    const isServiceCatalog = pathname === `${base}/services` && b.services.length > 0;
+    const shouldIndex = (isPublicLanding || isServiceCatalog) && !b.demo;
+    const businessKind = ({
+      autoservice: 'автосервис',
+      detailing: 'детейлинг-студия',
+      carwash: 'автомойка',
+      tires: 'шиномонтаж',
+      barbershop: 'барбершоп',
+      beauty: 'салон красоты',
+      other: 'сервис',
+    } as Record<string, string>)[b.business_type] ?? BUSINESS_TYPES.find((item) => item.code === b.business_type)?.label ?? 'сервис';
+    const serviceNames = b.services.slice(0, 4).map((service) => service.name).join(', ');
+    const title = isServiceCatalog
+      ? `${b.name} — услуги и цены`
+      : isPublicLanding
+        ? `${b.name} — ${businessKind} · запись онлайн`
+        : b.name;
+    const fallbackDescription = isServiceCatalog
+      ? `${b.name}: услуги и цены — ${serviceNames}. Онлайн-запись на удобное время.`
+      : `${b.name}: услуги, контакты и онлайн-запись. ${b.address ? `Адрес: ${b.address}.` : ''}`;
+    const description = ((isPublicLanding ? b.description.trim() : '') || fallbackDescription)
+      .replace(/\s+/g, ' ')
+      .slice(0, 300);
+    const canonical = publicUrl(pathname);
+    const customHero = b.images.hero && b.images.hero !== '/servio-default.svg';
+    const imagePath = customHero ? assetUrl(slug, b.images.hero) : '/og-renvio.png';
+    const image = /^https?:\/\//i.test(imagePath) ? imagePath : publicUrl(imagePath);
+    const robots = shouldIndex
+      ? 'index, follow, max-image-preview:large'
+      : pathname.startsWith(`${base}/legal/`)
+        ? 'noindex, follow'
+        : 'noindex, nofollow';
+
+    document.title = title;
+    document.documentElement.lang = locale === 'kk' ? 'kk-KZ' : 'ru-KZ';
+    document.documentElement.style.setProperty('--accent', b.accent);
+    setSeoMeta('name', 'description', description);
+    setSeoMeta('name', 'robots', robots);
+    setCanonical(canonical);
+    setSeoMeta('property', 'og:type', 'website');
+    setSeoMeta('property', 'og:site_name', b.name);
+    setSeoMeta('property', 'og:locale', locale === 'kk' ? 'kk_KZ' : 'ru_KZ');
+    setSeoMeta('property', 'og:title', title);
+    setSeoMeta('property', 'og:description', description);
+    setSeoMeta('property', 'og:url', canonical);
+    setSeoMeta('property', 'og:image', image);
+    setSeoMeta('property', 'og:image:alt', `${b.name} — ${businessKind}`);
+    setSeoMeta('name', 'twitter:card', 'summary_large_image');
+    setSeoMeta('name', 'twitter:title', title);
+    setSeoMeta('name', 'twitter:description', description);
+    setSeoMeta('name', 'twitter:image', image);
+
+    document.querySelector('script[data-tenant-seo]')?.remove();
+    let schema: HTMLScriptElement | undefined;
+    if (shouldIndex) {
+      const schemaType = ({ autoservice: 'AutoRepair', detailing: 'AutoRepair', carwash: 'CarWash', tires: 'AutoRepair', barbershop: 'BarberShop', beauty: 'BeautySalon', other: 'LocalBusiness' } as Record<string, string>)[b.business_type] ?? 'LocalBusiness';
+      const structuredData = {
+        '@context': 'https://schema.org',
+        '@type': schemaType,
+        '@id': `${canonical}#business`,
+        name: b.name,
+        description: b.description || undefined,
+        url: canonical,
+        image,
+        telephone: b.phone || undefined,
+        address: b.address ? { '@type': 'PostalAddress', streetAddress: b.address, addressCountry: 'KZ' } : undefined,
+      };
+      schema = document.createElement('script');
+      schema.type = 'application/ld+json';
+      schema.dataset.tenantSeo = 'true';
+      schema.text = JSON.stringify(structuredData);
+      document.head.appendChild(schema);
+    }
     const l = document.createElement('link'); l.rel = 'manifest'; l.href = `/tenants/${slug}.webmanifest`; document.head.appendChild(l);
-    return () => { l.remove(); };
-  }, [b, slug]);
+    return () => { l.remove(); schema?.remove(); };
+  }, [b, slug, location.pathname, locale]);
+  useEffect(() => {
+    if (!q.isError && !(q.isSuccess && !q.data)) return;
+    document.title = 'Страница не найдена | Renvio';
+    setSeoMeta('name', 'robots', 'noindex, nofollow');
+  }, [q.isError, q.isSuccess, q.data]);
   // Ссылка вида /s/slug?service=... из Telegram/рассылки сразу открывает мастера с услугой.
   useEffect(() => {
     if (isOwner || serviceConsumed.current) return;

@@ -39,6 +39,7 @@ function setAlternate(hreflang: string, href: string) {
 
 const withLang = (url: string, locale: Locale) =>
   `${url}${url.includes('?') ? '&' : '?'}lang=${locale}`;
+const localizedUrl = (url: string, locale: Locale) => (locale === 'kk' ? withLang(url, locale) : url);
 
 /** Выставляет title, description, canonical, Open Graph, Twitter Card, robots, hreflang и JSON-LD для текущей страницы. */
 export function useDocumentMeta({
@@ -55,6 +56,7 @@ export function useDocumentMeta({
 
   useEffect(() => {
     const url = SITE.url + path;
+    const canonicalUrl = localizedUrl(url, locale);
     const img = SITE.url + image;
     document.title = title;
     setMeta('name', 'description', description);
@@ -68,7 +70,7 @@ export function useDocumentMeta({
     setMeta('property', 'og:locale', locale === 'kk' ? 'kk_KZ' : 'ru_KZ');
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
-    setMeta('property', 'og:url', url);
+    setMeta('property', 'og:url', canonicalUrl);
     setMeta('property', 'og:image', img);
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
@@ -85,11 +87,11 @@ export function useDocumentMeta({
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = url;
+    canonical.href = canonicalUrl;
 
-    setAlternate('ru', withLang(url, 'ru'));
+    setAlternate('ru', url);
     setAlternate('kk', withLang(url, 'kk'));
-    setAlternate('ru-KZ', withLang(url, 'ru'));
+    setAlternate('ru-KZ', url);
     setAlternate('kk-KZ', withLang(url, 'kk'));
     setAlternate('x-default', url);
 

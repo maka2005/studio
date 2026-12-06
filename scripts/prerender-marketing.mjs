@@ -148,10 +148,9 @@ function applyMeta(template, r) {
   let html = template;
   html = upsert(html, /<title>[\s\S]*?<\/title>/i, `<title>${esc(r.title)}</title>`);
   html = upsert(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${esc(r.description)}" />`);
-  html = upsert(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${url}" />`);
-  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="ru"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="ru" href="${url}?lang=ru" />`);
+  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="ru"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="ru" href="${url}" />`);
   html = upsert(html, /<link\s+rel="alternate"\s+hreflang="kk"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="kk" href="${url}?lang=kk" />`);
-  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="ru-KZ"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="ru-KZ" href="${url}?lang=ru" />`);
+  html = upsert(html, /<link\s+rel="alternate"\s+hreflang="ru-KZ"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="ru-KZ" href="${url}" />`);
   html = upsert(html, /<link\s+rel="alternate"\s+hreflang="kk-KZ"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="kk-KZ" href="${url}?lang=kk" />`);
   html = upsert(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${esc(r.title)}" />`);
   html = upsert(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${esc(r.description)}" />`);
