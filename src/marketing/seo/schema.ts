@@ -47,7 +47,7 @@ export const softwareLd = (
   '@type': 'SoftwareApplication',
   name: SITE.name,
   applicationCategory: 'BusinessApplication',
-  operatingSystem: 'Web, iOS, Android',
+  operatingSystem: 'Web browser',
   description:
     description ??
     'Облачная система онлайн-записи и календаря для сервисов с записью по времени — от СТО до барбершопов: расписание, сотрудники и аналитика.',

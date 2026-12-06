@@ -11,7 +11,7 @@ interface DocumentMeta {
   path: string;
   /** Структурированные данные schema.org для страницы. */
   jsonLd?: JsonLd[];
-  /** Относительный путь к картинке для соцсетей. По умолчанию — /og-image.png. */
+  /** Относительный путь к картинке для соцсетей. По умолчанию — /og-renvio.png. */
   image?: string;
   noindex?: boolean;
 }
@@ -46,7 +46,7 @@ export function useDocumentMeta({
   description,
   path,
   jsonLd,
-  image = '/og-image.png',
+  image = '/og-renvio.png',
   noindex = false,
 }: DocumentMeta) {
   const { locale } = useLocale();
@@ -72,6 +72,7 @@ export function useDocumentMeta({
     setMeta('property', 'og:image', img);
     setMeta('property', 'og:image:width', '1200');
     setMeta('property', 'og:image:height', '630');
+    setMeta('property', 'og:image:type', 'image/png');
     setMeta('property', 'og:image:alt', copy.ogAlt);
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', title);

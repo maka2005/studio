@@ -77,7 +77,7 @@ const routes = [
     route: '/',
     file: null,
     title: 'Renvio — онлайн-запись и календарь для сервисов в Казахстане',
-    description: 'Клиенты записываются на услугу сами, вы видите загрузку специалистов и напоминания о визитах. Renvio — для СТО, барбершопов, автомоек и других сервисов с записью по времени. Пробный период бесплатно.',
+    description: 'Онлайн-запись клиентов, календарь команды, услуги и отчёты в одном кабинете. Renvio помогает СТО, автомойкам, детейлингу и другим сервисам управлять расписанием.',
     h1: 'Запись на услугу без звонков и таблиц',
     body: `<p>Renvio принимает записи 24/7, показывает загрузку специалистов и напоминает клиентам о визите. Один кабинет для записей, услуг, сотрудников и отчётов — от СТО до барбершопов.</p>
 <ul><li><a href="/features">Возможности</a></li><li><a href="/pricing">Тарифы</a></li><li><a href="/contact">Подключить сервис</a></li><li><a href="/privacy">Политика конфиденциальности</a></li><li><a href="/offer">Публичная оферта</a></li></ul>`,
@@ -156,6 +156,8 @@ function applyMeta(template, r) {
   html = upsert(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${esc(r.title)}" />`);
   html = upsert(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${esc(r.description)}" />`);
   html = upsert(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${url}" />`);
+  html = upsert(html, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${site}/og-renvio.png" />`);
+  html = upsert(html, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${site}/og-renvio.png" />`);
   html = upsert(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${esc(r.title)}" />`);
   html = upsert(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${esc(r.description)}" />`);
   html = upsert(html, /<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="x-default" href="${url}" />`);

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Renvio — управление записями в одном месте</title>
+  <desc id="desc">Онлайн-запись, расписание команды и управление услугами для бизнеса.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#11151c"/>
+      <stop offset="1" stop-color="#090b0f"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb733f"/>
+      <stop offset="1" stop-color="#c2410c"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1110" cy="-18" r="310" fill="#c2410c" opacity=".10"/>
+  <circle cx="51" cy="632" r="252" fill="#fb733f" opacity=".06"/>
+  <path d="M0 517C245 435 406 696 675 567S1009 451 1200 520V630H0Z" fill="#c2410c" opacity=".08"/>
+
+  <g transform="translate(72 69) scale(.40)">
+    <path fill="url(#accent)" d="M30 18h112c34 0 57 21 57 51 0 25-16 43-42 49l39 44h-69l-42-49h-9l-43 49H12l66-76h64c12 0 19-6 19-16s-7-16-19-16H62L30 18z"/>
+  </g>
+  <text x="177" y="111" fill="#f7f7f8" font-family="Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="1">Renvio</text>
+  <text x="75" y="255" fill="#f8fafc" font-family="Arial, sans-serif" font-size="56" font-weight="700">Записи и расписание</text>
+  <text x="75" y="326" fill="#f8fafc" font-family="Arial, sans-serif" font-size="56" font-weight="700">вашего сервиса —</text>
+  <text x="75" y="397" fill="#f47a4b" font-family="Arial, sans-serif" font-size="56" font-weight="700">в одном кабинете</text>
+  <text x="77" y="462" fill="#b7c0cc" font-family="Arial, sans-serif" font-size="24">Онлайн-запись · команда · услуги · отчёты</text>
+  <g font-family="Arial, sans-serif" font-size="18" font-weight="600">
+    <rect x="75" y="506" width="102" height="38" rx="19" fill="#202630" stroke="#343d49"/>
+    <text x="126" y="531" text-anchor="middle" fill="#dce2e9">СТО</text>
+    <rect x="188" y="506" width="147" height="38" rx="19" fill="#202630" stroke="#343d49"/>
+    <text x="261" y="531" text-anchor="middle" fill="#dce2e9">Детейлинг</text>
+    <rect x="346" y="506" width="152" height="38" rx="19" fill="#202630" stroke="#343d49"/>
+    <text x="422" y="531" text-anchor="middle" fill="#dce2e9">Автомойки</text>
+    <rect x="509" y="506" width="168" height="38" rx="19" fill="#202630" stroke="#343d49"/>
+    <text x="593" y="531" text-anchor="middle" fill="#dce2e9">Барбершопы</text>
+  </g>
+
+  <g filter="url(#shadow)" transform="translate(735 154)">
+    <rect width="390" height="337" rx="24" fill="#171c24" stroke="#343d49" stroke-width="2"/>
+    <path d="M0 24Q0 0 24 0H366Q390 0 390 24V69H0Z" fill="#202630"/>
+    <circle cx="30" cy="34" r="6" fill="#fb733f"/>
+    <text x="52" y="40" fill="#edf1f5" font-family="Arial, sans-serif" font-size="18" font-weight="700">Расписание на сегодня</text>
+    <text x="25" y="106" fill="#8792a0" font-family="Arial, sans-serif" font-size="14">ВРЕМЯ</text>
+    <text x="112" y="106" fill="#8792a0" font-family="Arial, sans-serif" font-size="14">ЗАПИСЬ</text>
+    <path d="M24 120H366M24 181H366M24 242H366M24 303H366" stroke="#303844"/>
+    <g fill="#aeb7c2" font-family="Arial, sans-serif" font-size="16">
+      <text x="27" y="157">10:00</text><text x="27" y="218">11:30</text><text x="27" y="279">13:00</text>
+    </g>
+    <rect x="103" y="130" width="244" height="39" rx="10" fill="#40251f" stroke="#80432e"/>
+    <circle cx="121" cy="149" r="5" fill="#fb733f"/>
+    <text x="137" y="155" fill="#ffe3d8" font-family="Arial, sans-serif" font-size="15" font-weight="600">Диагностика · Алексей</text>
+    <rect x="103" y="191" width="209" height="39" rx="10" fill="#252d39" stroke="#394657"/>
+    <circle cx="121" cy="210" r="5" fill="#8fa2bb"/>
+    <text x="137" y="216" fill="#dfe6ee" font-family="Arial, sans-serif" font-size="15" font-weight="600">Замена масла · Илья</text>
+    <rect x="103" y="252" width="224" height="39" rx="10" fill="#252d39" stroke="#394657"/>
+    <circle cx="121" cy="271" r="5" fill="#8fa2bb"/>
+    <text x="137" y="277" fill="#dfe6ee" font-family="Arial, sans-serif" font-size="15" font-weight="600">Осмотр · Алексей</text>
+  </g>
+  <text x="1124" y="576" fill="#6f7a88" font-family="Arial, sans-serif" font-size="16" text-anchor="end">renvio.tech</text>
+</svg>
