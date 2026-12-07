@@ -113,6 +113,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
     setStep(step + 1);
   };
   const canNext = step === 1 ? chosen.length > 0 && !servicesUnavailable : step === 2 ? !!slot : step === 3 ? agree : true;
+  const waitlistOpen = step === 2 && !slotsQ.isPending && !slotsQ.isError && !!slotsQ.data && !slotsQ.data.some((s) => s.free);
 
   if (step === 5 && chosen.length && slot) return (
     <Sheet title={m.booking.successTitle} onClose={onClose}>
@@ -191,8 +192,8 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         <label className="muted small" htmlFor="promo-code">{m.booking.promoLabel}</label><input id="promo-code" className="field" maxLength={24} autoCapitalize="characters" placeholder={m.booking.promoPlaceholder} value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} />
         <span className="muted small">{m.booking.promoHint}</span></div>}
 
-      <button className="btn" disabled={!canNext || mut.isPending} onClick={() => (step === 4 ? mut.mutate() : next())}>
-        {step === 4 ? (mut.isPending ? m.booking.confirming : m.booking.confirm) : step === 3 ? m.booking.check : m.common.next} <ArrowRight /></button>
+      {!waitlistOpen && <button className="btn" disabled={!canNext || mut.isPending} onClick={() => (step === 4 ? mut.mutate() : next())}>
+        {step === 4 ? (mut.isPending ? m.booking.confirming : m.booking.confirm) : step === 3 ? m.booking.check : m.common.next} <ArrowRight /></button>}
       {step > 1 && <button className="back" onClick={() => setStep(step - 1)}><ArrowLeft /> {m.booking.back}</button>}
     </Sheet>);
 }
