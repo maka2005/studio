@@ -14,8 +14,11 @@ export async function fetchServices(slug: string, includeInactive = false): Prom
   if (error) throw error;
   return (data ?? []) as unknown as Svc[];
 }
-export async function fetchSlots(slug: string, service: string, day: string): Promise<Slot[]> {
-  const { data, error } = await supabase.functions.invoke('public-api', { body: { action: 'slots', slug, service, day } });
+export async function fetchSlots(slug: string, service: string | string[], day: string): Promise<Slot[]> {
+  const services = Array.isArray(service) ? service : [service];
+  const { data, error } = await supabase.functions.invoke('public-api', {
+    body: { action: 'slots', slug, service: services[0], services, day },
+  });
   if (error) {
     const body = await (error as { context?: Response }).context?.clone().json().catch(() => null);
     if (body?.error) throw new Error(String(body.error));
@@ -273,6 +276,7 @@ export const owner = {
   updateNotificationSettings: (slug: string, s: OwnerNotificationSettings) => rpc<void>('owner_update_notification_settings', { p_slug: slug, p_reminder_hours: s.reminder_hours_before, p_repeat_days: s.repeat_after_days, p_reminder_message: s.reminder_message, p_repeat_message: s.repeat_message }),
   updateConfig: (slug: string, patch: Record<string, unknown>) => rpc<void>('owner_update_config', { p_slug: slug, p_patch: patch }),
   updateScheduleSettings: (slug: string, patch: Record<string, unknown>) => rpc<void>('owner_update_schedule_settings', { p_slug: slug, p_patch: patch }),
+  updateSettings: (slug: string, config: Record<string, unknown>, schedule: Record<string, unknown>) => rpc<void>('owner_update_settings', { p_slug: slug, p_config: config, p_schedule: schedule }),
   scheduleExceptions: (slug: string) => rpc<{ id: string; date_from: string; date_to: string; is_closed: boolean; hours: [string, string] | null; note: string }[]>('owner_schedule_exceptions', { p_slug: slug }),
   upsertScheduleException: (slug: string, e: { id?: string | null; date_from: string; date_to: string; is_closed: boolean; hours: [string, string] | null; note?: string }) =>
     rpc<string>('owner_upsert_schedule_exception', { p_slug: slug, p_id: e.id ?? null, p_date_from: e.date_from, p_date_to: e.date_to, p_is_closed: e.is_closed, p_hours: e.hours, p_note: e.note ?? '' }),

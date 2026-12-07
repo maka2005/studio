@@ -48,15 +48,14 @@ export function Settings({ b }: { b: Business }) {
 
   const m = useMutation({
     mutationFn: async () => {
-      await owner.updateConfig(b.slug, {
+      await owner.updateSettings(b.slug, {
         phone: f.phone.trim(),
         address: f.address.trim(),
         route_url: f.route_url,
         description: f.description,
         cards: f.cards,
         hours: f.hours,
-      })
-      await owner.updateScheduleSettings(b.slug, {
+      }, {
         buffer_minutes: Number(f.buffer_minutes),
         slot_minutes: Number(f.slot_minutes),
         cancel_hours: Number(f.cancel_hours),

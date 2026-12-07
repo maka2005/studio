@@ -1,5 +1,6 @@
 import { useMarketingCopy } from '../../data/copy';
-import { usePlans, useTrialDays } from '../../hooks/usePlans';
+import { useLocale } from '../../../lib/locale';
+import { usePlans } from '../../hooks/usePlans';
 import { Button } from '../ui/Button';
 import './PricingCards.scss';
 
@@ -9,8 +10,8 @@ interface PricingCardsProps {
 
 export function PricingCards({ showFeatures = true }: PricingCardsProps) {
   const copy = useMarketingCopy();
+  const { locale } = useLocale();
   const plans = usePlans();
-  const trialDays = useTrialDays();
   const labels = copy.ui.pricing;
 
   return (
@@ -23,8 +24,8 @@ export function PricingCards({ showFeatures = true }: PricingCardsProps) {
           </header>
 
           <p className="plan__price">
-            <span className="plan__amount">{plan.price.toLocaleString(copy.ui.numberLocale)} ₸</span>
-            <span className="plan__period">{labels.perMonth}</span>
+            <span className="plan__amount">{locale === 'kk' ? '14 күн тегін' : 'Бесплатно 14 дней'}</span>
+            <span className="plan__period">{locale === 'kk' ? 'төлем кейін' : 'оплата позже'}</span>
           </p>
 
           <ul className="plan__list plan__list--limits">
@@ -46,7 +47,9 @@ export function PricingCards({ showFeatures = true }: PricingCardsProps) {
           <Button to={`/contact?type=connect&plan=${plan.id}`} variant={plan.highlighted ? 'primary' : 'secondary'} fullWidth>
             {labels.connect(plan.name)}
           </Button>
-          <p className="plan__trial">{labels.trialSuffix(trialDays)}</p>
+          <p className="plan__trial">{locale === 'kk'
+            ? 'Ерте қолжетімдеу: 14 күн тегін, төлем кейін қосылады.'
+            : 'Ранний доступ: 14 дней бесплатно, оплата подключится позже.'}</p>
         </article>
       ))}
     </div>

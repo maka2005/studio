@@ -67,13 +67,71 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
     if (p.action === 'slots') {
       const slug = typeof p.slug === 'string' ? p.slug : '';
       const service = typeof p.service === 'string' ? p.service : '';
+      const services = Array.isArray(p.services)
+        ? [...new Set(p.services.filter((x: unknown): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)))]
+        : (service ? [service] : []);
       const day = typeof p.day === 'string' ? p.day : '';
-      if (!/^[a-z0-9-]{2,40}$/.test(slug) || !/^[0-9a-f-]{36}$/i.test(service) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: 'bad_request' }, 400);
+      if (!/^[a-z0-9-]{2,40}$/.test(slug) || services.length === 0 || services.length > 3 || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: 'bad_request' }, 400);
       if (!await rate('slots', ip, 120, 3600)) return json({ error: 'rate_limited' }, 429);
       { const open = await admin.rpc('tenant_booking_open', { p_slug: slug }); if (open.error) throw open.error; if (open.data !== true) return json({ error: 'booking_closed' }, 403); }
-      const { data, error } = await admin.rpc('get_slots', { p_slug: slug, p_service: service, p_day: day });
-      if (error) throw error;
-      return json({ slots: data ?? [] });
+
+      if (services.length === 1) {
+        const { data, error } = await admin.rpc('get_slots', { p_slug: slug, p_service: services[0], p_day: day });
+        if (error) throw error;
+        return json({ slots: data ?? [] });
+      }
+
+      // Multi-service: a start is free only if every service in the chain fits at its offset.
+      const { data: tenant, error: tenantErr } = await admin.from('tenants').select('id,buffer_minutes,timezone').eq('slug', slug).maybeSingle();
+      if (tenantErr) throw tenantErr;
+      if (!tenant) return json({ error: 'not_found' }, 404);
+      const { data: svcRows, error: svcErr } = await admin.from('services').select('id,duration_minutes,active').eq('tenant_id', tenant.id).in('id', services);
+      if (svcErr) throw svcErr;
+      const byId = new Map((svcRows ?? []).map((s: { id: string; duration_minutes: number; active: boolean }) => [s.id, s]));
+      const chain = services.map((id) => byId.get(id)).filter(Boolean) as { id: string; duration_minutes: number; active: boolean }[];
+      if (chain.length !== services.length || chain.some((s) => !s.active)) return json({ error: 'bad_request' }, 400);
+
+      const first = services[0];
+      const { data: firstSlots, error: firstErr } = await admin.rpc('get_slots', { p_slug: slug, p_service: first, p_day: day });
+      if (firstErr) throw firstErr;
+      const slots = (firstSlots ?? []) as { slot: string; free: boolean }[];
+      const bufferMs = Math.max(0, Number(tenant.buffer_minutes ?? 0)) * 60_000;
+      const offsets: number[] = [];
+      let offsetMs = 0;
+      for (let i = 0; i < chain.length; i++) {
+        offsets.push(offsetMs);
+        offsetMs += Number(chain[i].duration_minutes ?? 0) * 60_000;
+        if (i < chain.length - 1) offsetMs += bufferMs;
+      }
+
+      // Cache get_slots lookups per service/day.
+      const slotCache = new Map<string, Map<string, boolean>>();
+      const getSlotMap = async (serviceId: string, serviceDay: string) => {
+        const key = `${serviceId}:${serviceDay}`;
+        const cached = slotCache.get(key);
+        if (cached) return cached;
+        const { data, error } = await admin.rpc('get_slots', { p_slug: slug, p_service: serviceId, p_day: serviceDay });
+        if (error) throw error;
+        const map = new Map<string, boolean>(((data ?? []) as { slot: string; free: boolean }[]).map((r) => [r.slot, r.free === true]));
+        slotCache.set(key, map);
+        return map;
+      };
+      const dayFor = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tenant.timezone || 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+
+      const result = [] as { slot: string; free: boolean }[];
+      for (const row of slots) {
+        if (!row.free) { result.push({ slot: row.slot, free: false }); continue; }
+        const startMs = Date.parse(row.slot);
+        let ok = true;
+        for (let i = 1; i < chain.length; i++) {
+          const segStart = new Date(startMs + offsets[i]).toISOString();
+          const segDay = dayFor(segStart);
+          const map = await getSlotMap(chain[i].id, segDay);
+          if (map.get(segStart) !== true) { ok = false; break; }
+        }
+        result.push({ slot: row.slot, free: ok });
+      }
+      return json({ slots: result });
     }
     if (p.action === 'booking_read') {
       const token = p.token;

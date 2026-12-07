@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { Link, useSearchParams } from 'react-router-dom';
 import { businessTypes } from '../../data/content';
 import { useMarketingCopy } from '../../data/copy';
+import { useLocale } from '../../../lib/locale';
 import { submitLead, type LeadPayload, type LeadResult } from '../../services/leads';
 import { usePlans, useTrialDays } from '../../hooks/usePlans';
 import { Button } from '../ui/Button';
@@ -21,9 +22,9 @@ export function ContactForm() {
   const plans = usePlans();
   const trialDays = useTrialDays();
   const copy = useMarketingCopy();
+  const { locale } = useLocale();
   const formCopy = copy.ui.contactForm;
   const orderCopy = formCopy.order;
-  const money = (n: number) => `${n.toLocaleString(copy.ui.numberLocale)} ₸`;
   const [form, setForm] = useState<LeadPayload>({
     businessName: '',
     ownerName: '',
@@ -153,12 +154,10 @@ export function ContactForm() {
               <b>{formCopy.success.trialSummary(result.trialDays ?? trialDays, trialEndsAt)}</b>
             </div>
             <div className="order-summary__row"><span>{orderCopy.payToday}</span><b>0 ₸</b></div>
-            {result.priceKzt !== undefined && (
               <div className="order-summary__row order-summary__row--total">
-                <span>{orderCopy.afterTrial}</span>
-                <b>{money(result.priceKzt)} / {result.periodMonths && result.periodMonths > 1 ? `${result.periodMonths} ${copy.ui.pricing.monthShort}` : copy.ui.pricing.monthShort}</b>
-              </div>
-            )}
+              <span>{orderCopy.afterTrial}</span>
+              <b>{locale === 'kk' ? 'Төлем кейін қосылады' : 'Оплата позже'}</b>
+            </div>
           </div>
           <p>{formCopy.success.connectedNote}</p>
           <p>{formCopy.success.bookingUrlLabel}</p>
@@ -263,7 +262,7 @@ export function ContactForm() {
             <div className="order-summary__row"><span>{orderCopy.payToday}</span><b>0 ₸</b></div>
             <div className="order-summary__row order-summary__row--total">
               <span>{orderCopy.afterTrial}</span>
-              <b>{money(selectedPlan.price)} / {copy.ui.pricing.monthShort}</b>
+              <b>{locale === 'kk' ? 'Төлем кейін қосылады' : 'Оплата позже'}</b>
             </div>
             <p className="contact-form__hint">{orderCopy.hint}</p>
           </div>
