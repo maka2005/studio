@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Badge, FilterBar, METHODS, PHASE, State, SubscriptionActionModal, Table, call, downloadCsv, errText, exportAllRows, fmtDate, iso, kzt, newKey, resumeFlow, runSubAction, useAllTenants, useLoad, usePlatformFilters, type Row } from './shared';
+import { Badge, FilterBar, State, SubscriptionActionModal, Table } from './shared';
+import { METHODS, PHASE, call, downloadCsv, errText, exportAllRows, fmtDate, iso, kzt, newKey, resumeFlow, runSubAction, useAllTenants, useLoad, usePlatformFilters, type Row } from './shared.logic';
 
 /* ----------------------------------------------------------------------------------- подписки */
 export function Subscriptions({ onOpen }: { onOpen: (id: string) => void }) {

@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase'
 import { prepareImage, removeByUrl, uploadImage } from '../../lib/media'
 import { assetUrl, type Business } from '../../lib/tenant'
 import { TenantImage } from '../../components/TenantImage'
-import { Err } from './shared'
+import { Err } from './shared';
 import { NotificationDelivery, NotificationTemplates } from './notifications'
 
 const DAYS: [string, string][] = [

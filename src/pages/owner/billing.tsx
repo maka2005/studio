@@ -32,7 +32,7 @@ function ManualPaymentRequest({ slug, onSubmitted }: { slug: string; onSubmitted
   const [msg, setMsg] = useState('')
   const selected = plans.data?.find((p) => p.code === plan) ?? plans.data?.[0]
   const periodMonths = selected?.period_months || 1
-  useEffect(() => { if (selected) setMonths(periodMonths) }, [selected?.code, periodMonths])
+  useEffect(() => { if (selected?.code) setMonths(periodMonths) }, [selected?.code, periodMonths])
   const periods = Math.max(1, Math.ceil(months / periodMonths))
   const amount = selected ? selected.price_kzt * periods : 0
   const periodOptions = [1, 3, 6, 12].filter((m) => m % periodMonths === 0)

@@ -4,7 +4,7 @@ import { Toaster } from '../components/Toaster';
 import { recoveryLink, supabase } from '../lib/supabase';
 import '../styles.css';
 import './platform.css';
-import { call, errText, platformAuth } from './platform-admin/shared';
+import { call, errText, platformAuth } from './platform-admin/shared.logic';
 
 const Login = lazy(() => import('./platform-admin/auth').then((m) => ({ default: m.Login })));
 const MfaEnroll = lazy(() => import('./platform-admin/auth').then((m) => ({ default: m.MfaEnroll })));

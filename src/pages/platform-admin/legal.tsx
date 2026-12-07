@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { call, errText, useLoad, type Row } from './shared';
+import { call, errText, useLoad, type Row } from './shared.logic';
 
 type Fields = {
   operator: string;

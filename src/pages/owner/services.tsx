@@ -5,7 +5,8 @@ import { duration } from '../../lib/format'
 import { serviceCategories, serviceCategoriesFor } from '../../lib/serviceCatalog'
 import { isAutoBusiness } from '../../lib/businessTypes'
 import type { Business } from '../../lib/tenant'
-import { Err, useAct } from './shared'
+import { Err } from './shared';
+import { useAct } from './shared.logic';
 
 function ServiceRow({
   b,

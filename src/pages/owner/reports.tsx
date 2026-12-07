@@ -3,7 +3,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { owner } from '../../lib/api'
 import { money } from '../../lib/format'
 import type { Business } from '../../lib/tenant'
-import { MoreMenu, auditAction, auditDetail, auditEntity, downloadCsv, fmtT, today } from './shared'
+import { MoreMenu } from './shared';
+import { auditAction, auditDetail, auditEntity, downloadCsv, fmtT, today } from './shared.logic';
 
 export function Reports({ b }: { b: Business }) {
   const to = today(b); const from = new Date(Date.parse(`${to}T12:00:00Z`) - 29 * 864e5).toISOString().slice(0, 10);

@@ -1,16 +1,6 @@
 import { useEffect, useState } from 'react'
 import './toaster.css'
-
-type Kind = 'ok' | 'warn' | 'err'
-type Toast = { id: number; text: string; kind: Kind }
-
-const EVENT = 'renvio-toast'
-let counter = 0
-
-/** Показать всплывающее уведомление (в правом верхнем углу). */
-export function notify(text: string, kind: Kind = 'ok') {
-  window.dispatchEvent(new CustomEvent<Toast>(EVENT, { detail: { id: ++counter, text, kind } }))
-}
+import { TOAST_EVENT, type Toast } from './toast'
 
 export function Toaster() {
   const [items, setItems] = useState<Toast[]>([])
@@ -20,8 +10,8 @@ export function Toaster() {
       setItems((list) => [...list.slice(-3), toast])
       window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== toast.id)), toast.kind === 'err' ? 9000 : 6000)
     }
-    window.addEventListener(EVENT, onToast)
-    return () => window.removeEventListener(EVENT, onToast)
+    window.addEventListener(TOAST_EVENT, onToast)
+    return () => window.removeEventListener(TOAST_EVENT, onToast)
   }, [])
   if (!items.length) return null
   return (

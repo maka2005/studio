@@ -10,7 +10,8 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import type { Business } from '../../lib/tenant'
 import { isAutoBusiness } from '../../lib/businessTypes'
 import { Sheet } from '../../components/Sheet'
-import { Err, STATUS, fmtT, today, useAct } from './shared'
+import { Err } from './shared';
+import { STATUS, fmtT, today, useAct } from './shared.logic';
 
 export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'manager'|'staff' }) {
   const qc = useQueryClient()

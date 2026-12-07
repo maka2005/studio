@@ -5,7 +5,8 @@ import { fetchServices, owner, type OwnerBillingNotification } from '../../lib/a
 import { LoadingScreen } from '../../components/LoadingScreen'
 import { PLAN_FEATURE_LABELS } from '../../lib/planFeatures'
 import type { Business } from '../../lib/tenant'
-import { ExportButton, TAB_GROUPS, TAB_LABELS, TABS, billingEventDetail, billingEventTitle } from './shared'
+import { ExportButton } from './shared';
+import { TAB_GROUPS, TAB_LABELS, TABS, billingEventDetail, billingEventTitle } from './shared.logic';
 // Тяжёлые разделы кабинета грузятся только при открытии вкладки.
 const Bookings = lazy(() => import('./bookings').then((m) => ({ default: m.Bookings })))
 const MyAccess = lazy(() => import('./team').then((m) => ({ default: m.MyAccess })))
@@ -288,7 +289,8 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
       case 'Сотрудники': if(role==='owner')warm(['owner','team',b.slug],()=>owner.team(b.slug,'list'));break
     }
   }
-  useEffect(()=>{if(activeGroup)setExpandedGroups(prev=>({...prev,[activeGroup.name]:true}))},[activeGroup?.name])
+  const activeGroupName = activeGroup?.name
+  useEffect(()=>{if(activeGroupName)setExpandedGroups(prev=>({...prev,[activeGroupName]:true}))},[activeGroupName])
   if (me.isPending) return <LoadingScreen label="Проверяем доступ…" />
   if (me.isError)
     return (

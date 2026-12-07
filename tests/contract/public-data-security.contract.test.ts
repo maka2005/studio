@@ -8,7 +8,9 @@ describe('public data security contract', () => {
   it('loads public tenant config through the rate-limited API', () => {
     const tenant = read('src/lib/tenant.ts');
     const edge = read('supabase/functions/public-api/index.ts');
-    const migration = read('supabase/migrations/20261207130923_harden_public_tenant_reads_and_rpc.sql');
+    const migration = read(
+      'supabase/migrations/20261207131322_harden_public_tenant_reads_and_rpc.sql',
+    );
 
     expect(tenant).toContain("action: 'tenant_config'");
     expect(edge).toContain("p.action === 'tenant_config'");
@@ -21,7 +23,9 @@ describe('public data security contract', () => {
   it('routes public reviews through the rate-limited API and limits direct grants', () => {
     const api = read('src/lib/api.ts');
     const edge = read('supabase/functions/public-api/index.ts');
-    const migration = read('supabase/migrations/20261207130923_harden_public_tenant_reads_and_rpc.sql');
+    const migration = read(
+      'supabase/migrations/20261207131322_harden_public_tenant_reads_and_rpc.sql',
+    );
 
     expect(api).toContain("action: 'reviews'");
     expect(edge).toContain("rate('public_reviews'");
@@ -34,7 +38,9 @@ describe('public data security contract', () => {
   });
 
   it('allows the public tenant read scopes in the central rate limiter', () => {
-    const migration = read('supabase/migrations/20261207204335_allow_public_tenant_read_rate_scopes.sql');
+    const migration = read(
+      'supabase/migrations/20261207204413_allow_public_tenant_read_rate_scopes.sql',
+    );
 
     expect(migration).toContain("'tenant_config', 'public_reviews'");
     expect(migration).toContain('grant execute on function public.consume_public_rate');
@@ -42,7 +48,9 @@ describe('public data security contract', () => {
   });
 
   it('relocates relocatable extensions and hardens SECURITY DEFINER search paths', () => {
-    const migration = read('supabase/migrations/20261207151816_relocate_relocatable_extensions.sql');
+    const migration = read(
+      'supabase/migrations/20261207151913_relocate_relocatable_extensions.sql',
+    );
 
     expect(migration).toContain('alter extension btree_gist set schema extensions');
     expect(migration).toContain('alter extension pgcrypto set schema extensions');

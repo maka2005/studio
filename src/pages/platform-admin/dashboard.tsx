@@ -1,4 +1,5 @@
-import { Badge, State, Table, fmtDate, kzt, useLoad, type Row, type Tab } from './shared';
+import { Badge, State, Table } from './shared';
+import { fmtDate, kzt, useLoad, type Row, type Tab } from './shared.logic';
 
 /* ----------------------------------------------------------------------------------- дашборд */
 export function Dashboard({ onOpen, onNavigate }: { onOpen: (id: string) => void; onNavigate: (tab: Tab) => void }) {

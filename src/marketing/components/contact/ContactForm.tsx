@@ -9,7 +9,8 @@ import { useMarketingCopy } from '../../data/copy';
 import { submitLead, type LeadPayload, type LeadResult } from '../../services/leads';
 import { usePlans, useTrialDays } from '../../hooks/usePlans';
 import { Button } from '../ui/Button';
-import { Turnstile, turnstileEnabled } from './Turnstile';
+import { Turnstile } from './Turnstile';
+import { turnstileEnabled } from './turnstileConfig';
 import './ContactForm.scss';
 
 type Status = 'idle' | 'sending' | 'sent' | 'validation-error' | 'consent-error' | 'error' | 'trial-used' | 'limited' | 'captcha-error';

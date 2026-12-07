@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Logo } from '../../components/BrandMark';
-import { PLATFORM_ROLE_LABEL, TABS, call, useLoad, type LeadPrefill, type Row, type Tab } from './shared';
+import { PLATFORM_ROLE_LABEL, TABS, call, useLoad, type LeadPrefill, type Row, type Tab } from './shared.logic';
 
 const Dashboard = lazy(() => import('./dashboard').then((m) => ({ default: m.Dashboard })));
 const BillingDocuments = lazy(() => import('./billing').then((m) => ({ default: m.BillingDocuments })));
@@ -24,9 +24,10 @@ export function Console({ onLogout, role, accountEmail }: { onLogout: () => void
   const [openTenant, setOpenTenant] = useState<string | null>(null);
   const [leadPrefill, setLeadPrefill] = useState<LeadPrefill | null>(null);
   const platformNotices=useLoad<Row[]>('notifications',{limit:200})
+  const { reload: reloadPlatformNotices } = platformNotices
   // A new response is surfaced even when the administrator stays on another section.
-  useEffect(()=>{const timer=window.setInterval(()=>void platformNotices.reload(),30_000);return()=>window.clearInterval(timer)},[platformNotices.reload])
-  const visibleTabs = TABS.filter((t) => {
+  useEffect(()=>{const timer=window.setInterval(()=>void reloadPlatformNotices(),30_000);return()=>window.clearInterval(timer)},[reloadPlatformNotices])
+  const visibleTabs = useMemo(() => TABS.filter((t) => {
     if (role === 'owner') return true;
     if (t === 'Реквизиты') return false;
     if (t === 'Поддержка') return role === 'support';
@@ -37,8 +38,8 @@ export function Console({ onLogout, role, accountEmail }: { onLogout: () => void
     if (role === 'finance') return !['Организации','Уведомления','Администраторы','Настройки'].includes(t);
     if (role === 'read_only') return !['Уведомления','Документы'].includes(t);
     return !['Главная','Подписки','Тарифы','Платежи','Настройки'].includes(t);
-  });
-  useEffect(() => { if (!visibleTabs.includes(tab)) setTab(role === 'support' ? 'Поддержка' : 'Главная'); }, [role]);
+  }), [role]);
+  useEffect(() => { if (!visibleTabs.includes(tab)) setTab(role === 'support' ? 'Поддержка' : 'Главная'); }, [role, tab, visibleTabs]);
   return (
     <main className="page pf-wide">
       <header className="pf-app-header"><div className="pf-brand"><div><b className="pf-wordmark"><Logo height={12} /></b><span>Platform console</span></div></div><div className="pf-header-actions"><span className="pf-header-user">{PLATFORM_ROLE_LABEL[role] ?? 'Нет доступа'}{accountEmail && <><br/><small>{accountEmail}</small></>}</span><button className="pf-logout" onClick={onLogout}>Выйти</button></div></header>

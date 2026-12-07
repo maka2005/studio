@@ -6,10 +6,10 @@ const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
 describe('platform admin filters, exports and pagination contracts', () => {
   it('shared module provides reusable filters, CSV and paging helpers', () => {
-    const shared = read('src/pages/platform-admin/shared.tsx');
+    const shared = read('src/pages/platform-admin/shared.logic.ts');
+    const sharedUi = read('src/pages/platform-admin/shared.tsx');
     for (const token of [
       'usePlatformFilters',
-      'FilterBar',
       'downloadCsv',
       'exportAllRows',
       'exportPagedRows',
@@ -17,6 +17,7 @@ describe('platform admin filters, exports and pagination contracts', () => {
     ]) {
       expect(shared).toContain(token);
     }
+    expect(sharedUi).toContain('FilterBar');
     expect(shared).toContain('localStorage.setItem(storageKey');
     expect(shared).toContain('\\ufeff');
   });

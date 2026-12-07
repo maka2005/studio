@@ -1,9 +1,5 @@
 import { useEffect, useRef } from 'react';
-
-const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
-
-/** Капча включается, только если задан VITE_TURNSTILE_SITE_KEY (и на сервере TURNSTILE_SECRET_KEY). */
-export const turnstileEnabled = Boolean(SITE_KEY);
+import { SITE_KEY } from './turnstileConfig';
 
 interface TurnstileApi {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;

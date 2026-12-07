@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8'
 
 describe('backend hardening migration', () => {
   const migration = read(
-    'supabase/migrations/20261208120000_harden_owner_authorization_and_payment_flows.sql',
+    'supabase/migrations/20261207212533_harden_owner_authorization_and_payment_flows.sql',
   );
 
   it('denies owner RPC access when the caller has no tenant role', () => {
