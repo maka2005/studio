@@ -20,6 +20,18 @@
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+<style>
+  .boot-screen{min-height:100svh;display:grid;place-items:center;padding:24px;background:#e7e5e0;color:#23262d;font-family:"Golos Text",system-ui,sans-serif}
+  .boot-card{width:min(100%,390px);padding:34px 30px 28px;border:1px solid #d6d2ca;border-radius:24px;background:rgba(250,249,246,.88);box-shadow:0 18px 55px rgba(35,38,45,.09);text-align:center}
+  .boot-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 20px;border-radius:17px;background:#23262d;color:#f7f7f8;font-family:Arial,sans-serif;font-size:36px;font-weight:800;line-height:1}
+  .boot-mark span{color:#ed7648}
+  .boot-title{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
+  .boot-copy{margin:8px 0 22px;color:#73736f;font-size:14px}
+  .boot-track{height:4px;overflow:hidden;border-radius:99px;background:#dedbd4}
+  .boot-track span{display:block;width:40%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#c2410c,#f08a57);animation:boot-progress 1.25s ease-in-out infinite alternate}
+  @keyframes boot-progress{from{transform:translateX(-15%)}to{transform:translateX(165%)}}
+  @media(prefers-reduced-motion:reduce){.boot-track span{animation:none;width:65%}}
+</style>
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Renvio" />
@@ -39,20 +51,19 @@
 
 </head>
 <body>
-<div id="root"></div>
-<noscript>
-  <main style="font-family:system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 20px;line-height:1.6">
-    <h1>Renvio — онлайн-запись и управление автосервисом</h1>
-    <p>Облачная система для СТО, автосервисов, детейлинг-студий, автомоек и шиномонтажных мастерских в Казахстане: онлайн-запись клиентов 24/7, расписание сотрудников, напоминания в Telegram, лист ожидания, промокоды, аналитика и отчёты.</p>
-    <ul>
-      <li><a href="/features">Возможности</a></li>
-      <li><a href="/pricing">Тарифы</a></li>
-      <li><a href="/contact">Оставить заявку и попробовать бесплатно</a></li>
-      <li><a href="/privacy">Политика конфиденциальности</a></li>
-      <li><a href="/offer">Публичная оферта</a></li>
-    </ul>
-    <p>Для работы сайта включите JavaScript в браузере.</p>
+<div id="root">
+  <main class="boot-screen" role="status" aria-live="polite" aria-label="Загрузка Renvio">
+    <div class="boot-card">
+      <div class="boot-mark" aria-hidden="true">R<span>.</span></div>
+      <p class="boot-title">Renvio</p>
+      <p class="boot-copy">Готовим рабочее пространство…</p>
+      <div class="boot-track" aria-hidden="true"><span></span></div>
+    </div>
   </main>
+</div>
+<noscript>
+  <style>.boot-noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#e7e5e0;color:#23262d;font:15px/1.5 system-ui,sans-serif;text-align:center}.boot-noscript div{max-width:340px;padding:26px;border:1px solid #d6d2ca;border-radius:20px;background:#faf9f6}</style>
+  <div class="boot-noscript"><div><strong>Renvio не может запуститься</strong><br />Включите JavaScript в настройках браузера и обновите страницу.</div></div>
 </noscript>
 <script type="module" src="/src/main.tsx"></script>
 </body>
