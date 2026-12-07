@@ -555,8 +555,14 @@ async function handler(req, res) {
 
     return send(res, 404, { error: 'not_found' });
   } catch (error) {
-    const status = Number(error?.status) || (error instanceof SyntaxError ? 400 : 400);
-    const code = status === 413 ? 'payload_too_large' : 'bad_request';
+    const status = Number(error?.status) || (error instanceof SyntaxError ? 400 : 500);
+    const code = status === 413 ? 'payload_too_large'
+      : status === 401 ? 'unauthorized'
+      : status === 403 ? 'forbidden'
+      : status === 409 ? 'conflict'
+      : status === 429 ? 'rate_limited'
+      : status >= 500 ? 'temporarily_unavailable'
+      : 'bad_request';
     console.warn(JSON.stringify({ level: 'warn', at: new Date().toISOString(), service: 'vercel-api', handler: 'platform', request_id: req.requestId, event: 'platform_api_error', error: String(error?.message || error).slice(0, 500) }));
     return send(res, status, { error: code });
   }

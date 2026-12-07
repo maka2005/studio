@@ -162,7 +162,24 @@ export function FilterBar<T extends Record<string, string>>({
 }
 
 export async function runSubAction(sub: string, type: string, data: Row = {}) {
-  return call('subscription_action', { subscription_id: sub, type, data, idempotency_key: newKey() });
+  const fingerprint = JSON.stringify(data);
+  const storageKey = `pf:subscription-action:${sub}:${type}`;
+  let idempotencyKey: string = newKey();
+  let canPersist = false;
+  try {
+    canPersist = typeof window !== 'undefined' && !!window.sessionStorage;
+    if (canPersist) {
+      const stored = window.sessionStorage.getItem(storageKey);
+      const previous = stored ? JSON.parse(stored) as { fingerprint?: string; key?: string } : null;
+      if (previous?.fingerprint === fingerprint && previous.key) idempotencyKey = previous.key;
+      else window.sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey }));
+    }
+  } catch { canPersist = false; }
+  const result = await call('subscription_action', { subscription_id: sub, type, data, idempotency_key: idempotencyKey });
+  if (canPersist) {
+    try { window.sessionStorage.removeItem(storageKey); } catch { /* storage may be disabled */ }
+  }
+  return result;
 }
 export function SubscriptionActionModal({type,subscription,initialPlan='START',initialDate='',onClose,onSubmit}:{type:string;subscription:Row;initialPlan?:string;initialDate?:string;onClose:()=>void;onSubmit:(data:Row)=>Promise<void>}){
   const [reason,setReason]=useState('');const [plan,setPlan]=useState(initialPlan);const [date,setDate]=useState(initialDate);const [busy,setBusy]=useState(false);

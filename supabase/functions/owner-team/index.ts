@@ -71,10 +71,17 @@ Deno.serve(withEdgeObservability('owner-team', async (req) => {
   if(allowed!==true)return json(req,{error:'forbidden'},403);
   const {data:target,error:targetErr}=await admin.auth.admin.getUserById(id); if(targetErr||!target)return json(req,{error:'operation_failed'},400);
   const temporaryPassword=`K${Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('')}!a9`;
+  const {error:startAuditError}=await admin.rpc('owner_team_password_reset_audit',{p_slug:slug,p_actor:user.id,p_user:id,p_status:'started'});
+  if(startAuditError){console.error('password reset start audit failed:',startAuditError.message);return json(req,{error:'temporarily_unavailable'},503);}
   const {error}=await admin.auth.admin.updateUserById(id,{password:temporaryPassword,user_metadata:{...target.user_metadata,must_change_password:true}});
-  if(error)return json(req,{error:'operation_failed'},400);
-  const {error:logError}=await admin.rpc('owner_team_log_reset',{p_slug:slug,p_actor:user.id,p_user:id});
-  return logError?json(req,{error:'operation_failed'},400):json(req,{ok:true,temporary_password:temporaryPassword});
+  if(error){
+   const {error:failedAuditError}=await admin.rpc('owner_team_password_reset_audit',{p_slug:slug,p_actor:user.id,p_user:id,p_status:'failed'});
+   if(failedAuditError)console.error('password reset failure audit failed:',failedAuditError.message);
+   return json(req,{error:'operation_failed'},502);
+  }
+  const {error:completeAuditError}=await admin.rpc('owner_team_password_reset_audit',{p_slug:slug,p_actor:user.id,p_user:id,p_status:'completed'});
+  if(completeAuditError)console.error('password reset completion audit failed:',completeAuditError.message);
+  return json(req,{ok:true,temporary_password:temporaryPassword,audit_pending:!!completeAuditError});
  }
  if(action==='set_role'){
   const id=typeof p?.user_id==='string'?p.user_id:''; const role=p?.role; const resource=typeof p?.resource_id==='string'?p.resource_id:null;
@@ -92,16 +99,22 @@ Deno.serve(withEdgeObservability('owner-team', async (req) => {
   const {data,error}=await admin.auth.admin.listUsers({page,perPage:1000}); if(error)return json(req,{error:'temporarily_unavailable'},503);
   foundUser=data.users.find(x=>x.email?.toLowerCase()===email)??null; if(data.users.length<1000)break;
  }
- let temporaryPassword:string|null=null; let userId=foundUser?.id??'';
+ let temporaryPassword:string|null=null; let userId=foundUser?.id??''; let createdUser=false;
  if(!foundUser){
   const {error:capacityError}=await admin.rpc('owner_team_require_capacity',{p_slug:slug,p_actor:user.id});
   if(capacityError)return json(req,{error:capacityError.message.startsWith('plan_limit_')?capacityError.message:'operation_failed'},400);
   temporaryPassword=`K${Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('')}!a9`;
   const {data,error}=await admin.auth.admin.createUser({email,password:temporaryPassword,email_confirm:true,user_metadata:{must_change_password:true}});
   if(error)return json(req,{error:error.message.toLowerCase().includes('already')?'email_exists':'create_failed'},400);
-  userId=data.user.id;
+  userId=data.user.id; createdUser=true;
  }
  const {error}=await admin.rpc('owner_team_set',{p_slug:slug,p_actor:user.id,p_user:userId,p_role:role,p_resource:resource});
- if(error)return json(req,{error:error.message.startsWith('plan_limit_')?error.message:'operation_failed'},400);
- return json(req,{ok:true,created:!foundUser,temporary_password:temporaryPassword});
+ if(error){
+  if(createdUser){
+   const {error:cleanupError}=await admin.auth.admin.deleteUser(userId);
+   if(cleanupError)console.error('orphan team account cleanup failed:',{user_id:userId,message:cleanupError.message});
+  }
+  return json(req,{error:error.message.startsWith('plan_limit_')?error.message:'operation_failed'},400);
+ }
+ return json(req,{ok:true,created:createdUser,temporary_password:temporaryPassword});
 }));

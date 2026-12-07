@@ -57,11 +57,13 @@ const aalOf = (token: string): string => {
 const ERROR_STATUS: Record<string, number> = {
   forbidden: 403, not_found: 404, slug_taken: 409, subscription_exists: 409, idempotency_conflict: 409,
   bad_status: 409, no_paid_payment: 409, unlimited_subscription: 409, bad_request:400,
+  bad_amount:400, bad_period:400, bad_method:400, bad_received_at:400, bad_note:400,
   plan_limit_employees: 409, plan_limit_services: 409, plan_limit_bookings_per_month: 409, trial_already_used:409,
 };
 const KNOWN = [
   'forbidden', 'not_found', 'slug_taken', 'bad_slug', 'bad_name', 'bad_timezone', 'owner_missing', 'plan_not_found', 'bad_duration',
   'bad_dates', 'bad_status', 'bad_action', 'bad_setting', 'bad_value', 'reason_required', 'subscription_exists', 'idempotency_conflict',
+  'bad_amount','bad_period','bad_method','bad_received_at','bad_note',
   'no_paid_payment', 'unlimited_subscription', 'bad_limits', 'bad_features',
   'plan_limit_employees', 'plan_limit_services', 'plan_limit_bookings_per_month','trial_already_used','trial_identity_required','consent_required',
 ];
@@ -728,7 +730,21 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
       }
       case 'payment_create': {
         const id = uuidOf(body.tenant_id); const pay = obj(body.payment);
-        if (!id || !needKey() || !(Number(pay.amount_kzt) > 0)) return json({ error: 'bad_request' }, 400);
+        const amount = Number(pay.amount_kzt);
+        const periodStart = typeof pay.period_start === 'string' ? Date.parse(pay.period_start) : Number.NaN;
+        const periodEnd = typeof pay.period_end === 'string' ? Date.parse(pay.period_end) : Number.NaN;
+        const receivedAt = pay.received_at == null || pay.received_at === ''
+          ? Number.NaN
+          : typeof pay.received_at === 'string' ? Date.parse(pay.received_at) : Number.NaN;
+        const method = pay.method == null || pay.method === '' ? 'other' : String(pay.method);
+        const note = pay.note == null ? '' : pay.note;
+        if (!id || !needKey() || !Number.isSafeInteger(amount) || amount < 1 || amount > 2147483647
+          || !Number.isFinite(periodStart) || !Number.isFinite(periodEnd) || periodEnd <= periodStart
+          || !['cash','kaspi','transfer','card','other'].includes(method)
+          || (pay.received_at != null && pay.received_at !== '' && !Number.isFinite(receivedAt))
+          || typeof note !== 'string' || note.length > 2000) return json({ error: 'bad_request' }, 400);
+        pay.amount_kzt = amount;
+        pay.method = method;
         rpc = { name: 'platform_create_payment', args: { p_actor: actor, p_key: idem, p_tenant: id, p: pay } }; break;
       }
       case 'payment_confirm': { const id = uuidOf(body.payment_id); if (!id) return json({ error: 'bad_request' }, 400); rpc = { name: 'platform_confirm_payment', args: { p_actor: actor, p_payment: id } }; break; }

@@ -65,11 +65,14 @@ Deno.serve(withEdgeObservability('tenant-export', async (req) => {
   if (!tenant) return json(req, { error: 'not_found' }, 404);
 
   // доступ: владелец этой организации ИЛИ owner-админ платформы с MFA
-  const [{ data: member }, { data: superAdmin }] = await Promise.all([
+  const [memberResult, superAdminResult] = await Promise.all([
     admin.from('tenant_members').select('role').eq('tenant_id', tenant.id).eq('user_id', user.id).maybeSingle(),
     admin.from('platform_admins').select('user_id')
       .eq('user_id', user.id).eq('is_active', true).eq('role', 'owner').maybeSingle(),
   ]);
+  if (memberResult.error || superAdminResult.error) return json(req, { error: 'temporarily_unavailable' }, 503);
+  const member = memberResult.data;
+  const superAdmin = superAdminResult.data;
   const byOwner = member?.role === 'owner';
   if (!byOwner && !superAdmin) return json(req, { error: 'forbidden' }, 403);
   if (!byOwner && Deno.env.get('PLATFORM_REQUIRE_MFA') === 'true') {
@@ -99,7 +102,14 @@ Deno.serve(withEdgeObservability('tenant-export', async (req) => {
   for (const [key, file] of Object.entries(names)) { const rows = tables[key] ?? []; counts[key] = rows.length; files[file] = strToU8(toCsv(rows)); }
   files['README.txt'] = strToU8(`Экспорт данных организации ${tenant.slug}\r\nСформирован: ${new Date().toISOString()}\r\nФайлы: ${Object.values(names).join(', ')}\r\nКодировка: UTF-8 (BOM), разделитель: запятая.\r\n`);
 
-  await admin.rpc('platform_log', { p_actor: user.id, p_action: 'tenant.export', p_tenant: tenant.id, p_payload: { by: byOwner ? 'owner' : 'platform_admin', counts } });
+  const { error: auditError } = await admin.rpc('platform_log', {
+    p_actor: user.id, p_action: 'tenant.export', p_tenant: tenant.id,
+    p_payload: { by: byOwner ? 'owner' : 'platform_admin', counts },
+  });
+  if (auditError) {
+    console.error('export audit failed:', auditError.message);
+    return json(req, { error: 'temporarily_unavailable' }, 503);
+  }
 
   const stamp = new Date().toISOString().slice(0, 10);
   return new Response(zipSync(files), { status: 200, headers: { ...baseHeaders(req), 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${tenant.slug}-export-${stamp}.zip"`, 'Cache-Control': 'no-store' } });

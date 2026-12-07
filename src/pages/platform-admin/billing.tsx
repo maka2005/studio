@@ -94,7 +94,10 @@ export function Payments() {
   const create = async (e: FormEvent) => {
     e.preventDefault(); if (busy) return; setBusy(true); setMsg('');
     try {
-      await call('payment_create', { tenant_id: f.tenant_id, idempotency_key: key.current, payment: { amount_kzt: Number(f.amount_kzt), period_start: iso(f.period_start), period_end: iso(f.period_end), method: f.method, received_at: iso(f.received_at), note: f.note } });
+      const amount = Number(f.amount_kzt);
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 2147483647) throw new Error('bad_request');
+      if (f.period_end <= f.period_start) throw new Error('bad_request');
+      await call('payment_create', { tenant_id: f.tenant_id, idempotency_key: key.current, payment: { amount_kzt: amount, period_start: iso(f.period_start), period_end: iso(f.period_end), method: f.method, received_at: iso(f.received_at), note: f.note } });
       key.current = newKey(); await reload();
     } catch (e2) { setMsg(errText(e2)); } finally { setBusy(false); }
   };
@@ -104,7 +107,7 @@ export function Payments() {
     {!billingEnabled&&<p className="card muted small">Приём оплаты отключён. Создавать и подтверждать платежи можно будет после запуска платных подписок.</p>}
     <form className="card col pf-form" hidden={!billingEnabled} onSubmit={create}><h2>Новый платёж</h2>
       <select className="field" value={f.tenant_id} onChange={(e) => setF({ ...f, tenant_id: e.target.value })} required><option value="">Организация…</option>{tenants.data?.map((t) => <option key={t.id} value={t.id}>{t.name ?? t.slug}</option>)}</select>
-      <input className="field" type="number" min={1} placeholder="Сумма, ₸" value={f.amount_kzt} onChange={(e) => setF({ ...f, amount_kzt: e.target.value })} required />
+      <input className="field" type="number" min={1} max={2147483647} step={1} placeholder="Сумма, ₸" value={f.amount_kzt} onChange={(e) => setF({ ...f, amount_kzt: e.target.value })} required />
       <label className="pf-label">Период с<input className="field" type="date" value={f.period_start} onChange={(e) => setF({ ...f, period_start: e.target.value })} required /></label>
       <label className="pf-label">Период по<input className="field" type="date" value={f.period_end} onChange={(e) => setF({ ...f, period_end: e.target.value })} required /></label>
       <select className="field" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

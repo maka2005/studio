@@ -51,7 +51,7 @@ Deno.serve(withEdgeObservability('owner-login', async (req) => {
   const rows = (memberships ?? []) as unknown as Row[];
   if (!rows.some((m) => m.tenants.slug === slug)) {
     // Пароль верный, но к этой организации доступа нет: сессию не выдаём и гасим её.
-    await admin.auth.admin.signOut(data.session.access_token).catch(() => undefined);
+    await admin.auth.admin.signOut(data.session.access_token, 'local').catch(() => undefined);
     // Показываем только организации самого пользователя (он только что подтвердил личность паролем).
     return json(req, { error: 'wrong_organization', organizations: rows.slice(0, 5).map((m) => ({ slug: m.tenants.slug, name: m.tenants.config?.name ?? m.tenants.slug })) }, 403);
   }

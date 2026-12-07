@@ -252,10 +252,10 @@ export const owner = {
     if (data?.error) throw new Error(String(data.error)); return data as {members:{user_id:string;email:string;role:'manager'|'staff';resource_id:string|null;resource_name:string|null}[];ok?:boolean;created?:boolean;temporary_password?:string|null};
   },
   teamAction: async (slug:string,action:'reset_password'|'enroll_recovery'|'recover',args:Record<string,unknown>={})=>{
-    if(action==='recover') return ownerRequest<{ok:boolean;temporary_password?:string;recovery_key?:string|null}>('recover',{slug,action,...args});
+    if(action==='recover') return ownerRequest<{ok:boolean;temporary_password?:string;audit_pending?:boolean;recovery_key?:string|null}>('recover',{slug,action,...args});
     const {data,error}=await invokeOwnerTeam({slug,action,...args});
     if(error){const context=(error as {context?:Response}).context;const body=await context?.clone().json().catch(()=>null);throw new Error(context?.status===429?'rate_limited':body?.error??'recovery_failed')}
-    if(data?.error)throw new Error(String(data.error));return data as {ok:boolean;temporary_password?:string;recovery_key?:string|null}
+    if(data?.error)throw new Error(String(data.error));return data as {ok:boolean;temporary_password?:string;audit_pending?:boolean;recovery_key?:string|null}
   },
   cancel: (id: string) => rpc<void>('owner_cancel', { p_booking: id }),
   erase: (id: string) => rpc<void>('owner_erase_customer', { p_booking: id }),
