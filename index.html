@@ -20,10 +20,12 @@
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+<script>if(window.location.pathname==='/')document.documentElement.classList.add('show-boot')</script>
 <style>
   html,body,#root{width:100%;min-height:100%;margin:0}
   *,*:before,*:after{box-sizing:border-box}
-  .boot-screen{position:relative;isolation:isolate;min-height:100svh;display:grid;place-items:center;overflow:hidden;padding:24px;background:#e7e5e0;color:#23262d;font-family:"Golos Text",system-ui,sans-serif}
+  .boot-screen{display:none;position:relative;isolation:isolate;min-height:100svh;place-items:center;overflow:hidden;padding:24px;background:#e7e5e0;color:#23262d;font-family:"Golos Text",system-ui,sans-serif}
+  .show-boot .boot-screen{display:grid}
   .boot-screen:before{position:absolute;z-index:-1;top:-260px;right:-170px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,#c2410c12 0,transparent 68%);content:""}
   .boot-brand{position:absolute;top:clamp(24px,5vh,52px);left:clamp(24px,5vw,64px);display:flex;align-items:center;gap:11px;color:#23262d;font-size:19px;font-weight:700;letter-spacing:-.04em}
   .boot-brand img{width:34px;height:34px;border-radius:10px}

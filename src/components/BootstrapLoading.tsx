@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 
 export function BootstrapLoading() {
   const [canRetry, setCanRetry] = useState(false);
+  const isHomePage = window.location.pathname === '/';
 
   useEffect(() => {
+    if (!isHomePage) return;
     const timer = window.setTimeout(() => setCanRetry(true), 10_000);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isHomePage]);
+
+  if (!isHomePage) return null;
 
   return (
     <main className="boot-screen" role="status" aria-live="polite" aria-label="Загрузка Renvio">

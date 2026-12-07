@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BootstrapLoading } from './BootstrapLoading';
 
 describe('BootstrapLoading', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+    vi.useRealTimers();
+  });
 
   it('показывает центрированный статус загрузки', () => {
     render(<BootstrapLoading />);
@@ -20,5 +23,13 @@ describe('BootstrapLoading', () => {
     act(() => vi.advanceTimersByTime(10_000));
 
     expect(screen.getByRole('button', { name: 'Обновить страницу' })).toBeTruthy();
+  });
+
+  it('не показывает заставку на страницах организации /s/', () => {
+    window.history.replaceState({}, '', '/s/demo/booking');
+
+    const { container } = render(<BootstrapLoading />);
+
+    expect(container.innerHTML).toBe('');
   });
 });
