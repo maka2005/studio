@@ -40,6 +40,22 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
     return data === true;
   };
   try {
+    if (p.action === 'tenant_config') {
+      const slug = typeof p.slug === 'string' ? p.slug : '';
+      if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ error: 'bad_request' }, 400);
+      if (!await rate('tenant_config', ip, 120, 3600)) return json({ error: 'rate_limited' }, 429);
+      const { data, error } = await admin.rpc('public_tenant_config', { p_slug: slug });
+      if (error) throw error;
+      return data ? json({ config: data }) : json({ error: 'tenant_not_found' }, 404);
+    }
+    if (p.action === 'reviews') {
+      const slug = typeof p.slug === 'string' ? p.slug : '';
+      if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ error: 'bad_request' }, 400);
+      if (!await rate('public_reviews', ip, 60, 3600)) return json({ error: 'rate_limited' }, 429);
+      const { data, error } = await admin.rpc('published_reviews', { p_slug: slug });
+      if (error) throw error;
+      return json({ reviews: data ?? [] });
+    }
     if (p.action === 'booking_status') {
       const slug = typeof p.slug === 'string' ? p.slug : '';
       if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ error: 'bad_request' }, 400);

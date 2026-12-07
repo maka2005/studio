@@ -35,6 +35,10 @@ export async function fetchBookingOpen(slug: string): Promise<boolean | null> {
     return null;
   }
 }
+export async function fetchPublicReviews(slug: string): Promise<{ rating: number; comment: string; created_at: string }[]> {
+  const data = await publicApi<{ reviews?: { rating: number; comment: string; created_at: string }[] }>({ action: 'reviews', slug });
+  return data.reviews ?? [];
+}
 /** Вызов публичного API с единой распаковкой ошибок (503 и `{ error }` приходят одинаково). */
 async function publicApi<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('public-api', { body });
@@ -298,7 +302,7 @@ export const owner = {
   reviews: (slug: string) => rpc<{ id: string; rating: number; comment: string; published: boolean; created_at: string; customer_name: string; service_name: string }[]>('owner_reviews', { p_slug: slug }),
   publishReview: (id: string, published: boolean) => rpc<void>('owner_publish_review', { p_id: id, p_published: published }),
   sourceStats: (slug: string, from: string, to: string) => rpc<{ source: string; visits: number; received_cents: number }[]>('owner_source_stats', { p_slug: slug, p_from: from, p_to: to }),
-  publicReviews: (slug: string) => rpc<{ rating: number; comment: string; created_at: string }[]>('published_reviews', { p_slug: slug }),
+  publicReviews: fetchPublicReviews,
 };
 const MSG: [string, string][] = [['slot_taken', 'Это время занято.'], ['exclusion', 'Это время занято.'], ['invalid_slot', 'На это время приём не ведётся.'],
   ['billing_paused', 'Приём оплаты за подписки Renvio пока отключён.'],

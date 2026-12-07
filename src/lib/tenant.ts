@@ -46,8 +46,8 @@ export function normalizeBusiness(b: Business): Business {
 // Runtime-источник — БД (владелец правит настройки в кабинете). Статический JSON — запасной вариант, если БД недоступна.
 export async function loadBusiness(slug: string): Promise<Business> {
   try {
-    const { data, error } = await supabase.from('tenants').select('config').eq('slug', slug).maybeSingle();
-    if (!error && data) return normalizeBusiness(Business.parse(data.config));
+    const { data, error } = await supabase.functions.invoke('public-api', { body: { action: 'tenant_config', slug } });
+    if (!error && data?.config) return normalizeBusiness(Business.parse(data.config));
   } catch { /* падаем на статический конфиг */ }
   const r = await fetch(`/tenants/${slug}.json`);
   if (!r.ok) throw new Error('Студия не найдена');
