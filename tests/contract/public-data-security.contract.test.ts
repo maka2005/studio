@@ -32,4 +32,14 @@ describe('public data security contract', () => {
     expect(migration).toContain('revoke select on table public.tenants from anon, authenticated');
     expect(migration).toContain('revoke select on table public.services from anon, authenticated');
   });
+
+  it('relocates relocatable extensions and hardens SECURITY DEFINER search paths', () => {
+    const migration = read('supabase/migrations/20261207151816_relocate_relocatable_extensions.sql');
+
+    expect(migration).toContain('alter extension btree_gist set schema extensions');
+    expect(migration).toContain('alter extension pgcrypto set schema extensions');
+    expect(migration).toContain('extensions.digest(');
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain('public, extensions, auth, pg_temp');
+  });
 });
