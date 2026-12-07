@@ -11,7 +11,7 @@ import {
 import { money, telHref } from '../lib/format';
 import { allTokens, allWaitlistTokens, saveToken } from '../lib/tokens';
 import { publicUrl } from '../lib/publicUrl';
-import { Calendar, Check, Copy, Phone } from '../lib/icons';
+import { Calendar, Check, Copy, Phone, Close } from '../lib/icons';
 import { CustomerTelegramOptIn } from '../components/CustomerTelegramOptIn';
 import { PushOptIn } from '../components/PushOptIn';
 import { ReschedulePicker } from '../components/ReschedulePicker';
@@ -254,9 +254,9 @@ function BookingCard({ b, d, m, index, total, visitActions, archived = false, op
       {(d.reviewed || reviewSaved) && <p className="note" role="status">{m.my.thanks}</p>}
 
       {!archived && visitActions && d.status === 'booked' && d.reschedule_hours > 0 && (
-        <button className="btn ghost" disabled={!d.can_reschedule || rescheduling}
+        <button className="btn booking-action booking-action-primary" disabled={!d.can_reschedule || rescheduling}
           title={d.can_reschedule ? undefined : m.my.rescheduleHint(d.reschedule_hours)}
-          onClick={() => onReschedule(d.id)}>{total > 1 ? m.my.rescheduleVisit : m.my.reschedule}</button>
+          onClick={() => onReschedule(d.id)}><Calendar size={18} />{total > 1 ? m.my.rescheduleVisit : m.my.reschedule}</button>
       )}
       {!archived && rescheduling && <ReschedulePicker b={b} token={d.token} serviceId={d.service_id} serviceName={d.service_name}
         currentStart={d.starts_at} rescheduleHours={d.reschedule_hours ?? 0}
@@ -266,8 +266,8 @@ function BookingCard({ b, d, m, index, total, visitActions, archived = false, op
           void qc.invalidateQueries({ queryKey: ['my-bookings', b.slug] });
         }} />}
       {!archived && visitActions && d.can_cancel && (confirming
-        ? <button className="btn danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? m.my.cancelling : m.my.cancelConfirm}</button>
-        : <button className="btn ghost" onClick={() => onConfirm(d.id)}>{total > 1 ? m.my.cancelVisit : m.my.cancel}</button>)}
+        ? <button className="btn booking-action booking-action-confirm" disabled={cancel.isPending} onClick={() => cancel.mutate()}><Close size={17} />{cancel.isPending ? m.my.cancelling : m.my.cancelConfirm}</button>
+        : <button className="btn booking-action booking-action-cancel" onClick={() => onConfirm(d.id)}><Close size={17} />{total > 1 ? m.my.cancelVisit : m.my.cancel}</button>)}
       {!archived && visitActions && !d.can_cancel && d.status === 'booked' && <p className="muted small">{m.my.cancelHint(d.cancel_hours ?? 24, b.phone)}</p>}
       {!archived && visitActions && !d.can_reschedule && d.status === 'booked' && d.reschedule_hours > 0 && <p className="muted small">{m.my.rescheduleHint(d.reschedule_hours)}</p>}
       {!archived && cancel.isError && <p className="err">{m.my.cancelError}</p>}

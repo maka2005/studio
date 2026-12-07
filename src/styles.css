@@ -19,6 +19,14 @@ p{margin:0 0 10px}a{color:inherit;text-decoration:none}button{font:inherit;color
 .promo{background:radial-gradient(circle at 80% 90%,rgba(70,144,255,.35),transparent 60%),var(--card)}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:17px;border:0;border-radius:999px;background:var(--accent);color:#000;font-weight:700;font-size:17px}
 .btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}.btn.inline{width:auto;margin:0;padding:14px 22px;font-size:15px}
+.booking-action{min-height:58px;margin-top:4px;padding:15px 20px;border-radius:19px;font-size:16px;letter-spacing:.01em;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+.booking-action-primary{background:linear-gradient(110deg,#4b91ff,#3978ed);color:#fff;box-shadow:0 6px 18px #2469e533}
+.booking-action-primary:hover:not(:disabled){background:linear-gradient(110deg,#5ba0ff,#4685f5);box-shadow:0 8px 22px #2469e544;transform:translateY(-1px)}
+.booking-action-cancel{background:#111216;color:#f0c7cb;border:1px solid #48353b}
+.booking-action-cancel:hover:not(:disabled){background:#1a1518;border-color:#75505a;color:#ffe1e4}
+.booking-action-confirm{background:#b43c4b;color:#fff;box-shadow:0 5px 16px #8f273333}
+.booking-action-confirm:hover:not(:disabled){background:#c44856;box-shadow:0 7px 20px #8f273344}
+.booking-action:focus-visible{outline:3px solid #8eb8ff;outline-offset:3px}
 .btn.danger{background:#ff5a5a;color:#000}.back{display:flex;align-items:center;gap:8px;margin:14px auto 0;background:none;border:0;color:var(--muted)}
 .link{background:none;border:0;color:var(--accent);padding:0;text-decoration:underline}
 .list{padding:8px 18px}.svc{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:18px 0;background:none;border:0;text-align:left}
