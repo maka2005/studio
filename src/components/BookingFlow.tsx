@@ -88,7 +88,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
     const d = new Date(new Date(`${today}T12:00:00Z`).getTime() + i * 864e5);
     return { iso: d.toISOString().slice(0, 10), wd: d.toLocaleDateString(locale === 'kk' ? 'kk-KZ' : 'ru-RU', { weekday: 'short', timeZone: 'UTC' }), n: d.getUTCDate() };
   }), [today, locale]);
-  const slotsQ = useQuery({ queryKey: ['slots', b.slug, serviceIds[0], day], queryFn: () => fetchSlots(b.slug, serviceIds[0]!, day), enabled: !!serviceIds[0] && step === 2 && !servicesUnavailable });
+  const slotsQ = useQuery({ queryKey: ['slots', b.slug, serviceIds.join(','), day], queryFn: () => fetchSlots(b.slug, serviceIds, day), enabled: serviceIds.length > 0 && step === 2 && !servicesUnavailable });
   const fmt = (iso: string, f: string) => formatInTimeZone(new Date(iso), b.timezone, f, { locale: clientDateLocale(locale) });
   const mut = useMutation({
     mutationFn: () => createBooking({ slug: b.slug, service: serviceIds[0], services: serviceIds, start: slot!, ...form, car: isAuto ? form.car : form.car.trim() || field.empty, key: key.current, token: token.current, consent: LEGAL_VERSION, promo: promo.trim() || undefined, source: attributionSource() }),
@@ -141,6 +141,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
       {step > 1 && chosen.length > 0 && <div className="card col">
         <span className="muted small">{m.booking.selected(chosen.length)}</span>
         {chosen.map((item) => <div className="row between" key={item.id}><span>{item.name}</span><span>{money(item.price_cents / 100, b.currency)}</span></div>)}
+        {step === 2 && serviceIds.length < 3 && <button type="button" className="link" onClick={() => { setSlot(null); setStep(1); }}>{m.booking.addService}</button>}
       </div>}
 
       {step === 1 && (svcQ.isPending ? <p className="muted">{m.common.loading}</p> : <>
@@ -167,11 +168,11 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         {slotsQ.isPending ? <p className="muted">{m.booking.loadSlots}</p> : slotsQ.isError ? <p className="err">{m.booking.slotsError} <button className="link" onClick={() => slotsQ.refetch()}>{m.common.retry}</button></p>
           : slotsQ.data.length === 0 ? <p className="muted">{m.booking.noSlots}</p>
           : !slotsQ.data.some((s) => s.free) ? <><p className="muted">{m.booking.noFree}</p>{serviceIds.length > 1
-              ? <p className="muted small">{locale === 'kk' ? 'Бірнеше қызмет үшін күту тізімі бір қызмет бойынша жасалады. Бір қызметті таңдап, сұраным қалдырыңыз немесе басқа уақыт таңдаңыз.' : 'Лист ожидания создаётся по одной услуге. Для нескольких услуг выберите другое время или оставьте заявку по одной услуге.'}</p>
+              ? <p className="muted small">{locale === 'kk' ? 'Бұл уақытта толық визитке бос терезе жоқ. Басқа күнді таңдаңыз немесе бір қызметке күту тізіміне жазыңыз.' : 'На это время нет свободного окна для всего визита. Выберите другой день или оставьте заявку в лист ожидания по одной услуге.'}</p>
               : <WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} />}</>
           : <><div className="chips">{slotsQ.data.map((s) => <button key={s.slot} disabled={!s.free} aria-pressed={slot === s.slot}
               className={`chip ${slot === s.slot ? 'sel' : ''}`} onClick={() => setSlot(s.slot)}>{fmt(s.slot, 'HH:mm')}</button>)}</div>
-            {serviceIds.length > 1 && <p className="muted small">{locale === 'kk' ? 'Қолжетімділік бірінші қызметтің басталу уақыты бойынша тексеріледі. Толық визит серверде расталады.' : 'Доступность проверяется по времени начала первой услуги. Полный визит подтверждается сервером.'}</p>}</>}
+            {serviceIds.length > 1 && <p className="muted small">{locale === 'kk' ? 'Уақыт толық визитке сәйкестігі тексеріліп көрсетілді.' : 'Время показано с учётом доступности всего визита.'}</p>}</>}
         <p className="muted small">{m.booking.chooseFree}</p>
         {plan.length > 0 && <div className="card col">
           <span className="muted small">{m.booking.visitPlan}</span>
