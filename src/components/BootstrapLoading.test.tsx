@@ -13,6 +13,7 @@ describe('BootstrapLoading', () => {
 
     expect(screen.getByRole('status', { name: 'Загрузка Renvio' })).toBeTruthy();
     expect(screen.getByText('Открываем Renvio')).toBeTruthy();
+    expect(screen.queryByText('renvio')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Обновить страницу' })).toBeNull();
   });
 

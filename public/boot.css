@@ -39,25 +39,6 @@ body,
   content: "";
 }
 
-.boot-brand {
-  position: absolute;
-  top: clamp(24px, 5vh, 52px);
-  left: clamp(24px, 5vw, 64px);
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  color: #23262d;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-
-.boot-brand img {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-}
-
 .boot-content {
   width: min(100%, 340px);
   text-align: center;

@@ -14,7 +14,6 @@ export function BootstrapLoading() {
 
   return (
     <main className="boot-screen" role="status" aria-live="polite" aria-label="Загрузка Renvio">
-      <div className="boot-brand"><img src="/favicon.svg" alt="" /><span>renvio</span></div>
       <div className="boot-content">
         <div className="boot-loader" aria-hidden="true" />
         <p className="boot-title">Открываем Renvio</p>
