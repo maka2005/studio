@@ -21,6 +21,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <style>
+  html,body,#root{width:100%;min-height:100%;margin:0}
+  *,*:before,*:after{box-sizing:border-box}
   .boot-screen{position:relative;isolation:isolate;min-height:100svh;display:grid;place-items:center;overflow:hidden;padding:24px;background:#e7e5e0;color:#23262d;font-family:"Golos Text",system-ui,sans-serif}
   .boot-screen:before{position:absolute;z-index:-1;top:-260px;right:-170px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,#c2410c12 0,transparent 68%);content:""}
   .boot-brand{position:absolute;top:clamp(24px,5vh,52px);left:clamp(24px,5vw,64px);display:flex;align-items:center;gap:11px;color:#23262d;font-size:19px;font-weight:700;letter-spacing:-.04em}
@@ -74,7 +76,6 @@
   <style>.boot-noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#e7e5e0;color:#23262d;font:15px/1.5 system-ui,sans-serif;text-align:center}.boot-noscript div{max-width:360px}</style>
   <div class="boot-noscript"><div><strong>Для запуска Renvio включите JavaScript</strong><br />Затем обновите страницу.</div></div>
 </noscript>
-<script>window.setTimeout(()=>{const retry=document.getElementById('boot-retry');if(retry)retry.hidden=false},10000)</script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
