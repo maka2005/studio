@@ -20,29 +20,7 @@
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-<script>if(window.location.pathname==='/')document.documentElement.classList.add('show-boot')</script>
-<style>
-  html,body,#root{width:100%;min-height:100%;margin:0}
-  *,*:before,*:after{box-sizing:border-box}
-  .boot-screen{display:none;position:relative;isolation:isolate;min-height:100svh;place-items:center;overflow:hidden;padding:24px;background:#e7e5e0;color:#23262d;font-family:"Golos Text",system-ui,sans-serif}
-  .show-boot .boot-screen{display:grid}
-  .boot-screen:before{position:absolute;z-index:-1;top:-260px;right:-170px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,#c2410c12 0,transparent 68%);content:""}
-  .boot-brand{position:absolute;top:clamp(24px,5vh,52px);left:clamp(24px,5vw,64px);display:flex;align-items:center;gap:11px;color:#23262d;font-size:19px;font-weight:700;letter-spacing:-.04em}
-  .boot-brand img{width:34px;height:34px;border-radius:10px}
-  .boot-content{width:min(100%,340px);text-align:center}
-  .boot-loader{position:relative;width:54px;height:54px;margin:0 auto 24px;border:2px solid #d4d0c8;border-radius:50%}
-  .boot-loader:before{position:absolute;inset:-2px;border:2px solid transparent;border-top-color:#c2410c;border-right-color:#c2410c;border-radius:50%;animation:boot-spin .9s linear infinite;content:""}
-  .boot-loader:after{position:absolute;inset:11px;border-radius:50%;background:linear-gradient(145deg,#c2410c,#f18a57);content:""}
-  .boot-title{margin:0;color:#23262d;font-size:20px;font-weight:700;letter-spacing:-.035em}
-  .boot-copy{margin:8px 0 23px;color:#77746f;font-size:14px}
-  .boot-track{height:3px;overflow:hidden;border-radius:99px;background:#d8d4cc}
-  .boot-track span{display:block;width:36%;height:100%;border-radius:inherit;background:#c2410c;animation:boot-progress 1.5s cubic-bezier(.45,0,.55,1) infinite alternate}
-  .boot-retry{margin-top:24px;padding:9px 15px;border:1px solid #c9c4bb;border-radius:999px;background:#f4f2ed;color:#55524e;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-  .boot-retry[hidden]{display:none}
-  @keyframes boot-spin{to{transform:rotate(360deg)}}
-  @keyframes boot-progress{from{transform:translateX(-110%)}to{transform:translateX(310%)}}
-  @media(prefers-reduced-motion:reduce){.boot-loader:before,.boot-track span{animation:none}.boot-track span{width:65%}}
-</style>
+<link rel="stylesheet" href="/boot.css" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Renvio" />
@@ -62,21 +40,9 @@
 
 </head>
 <body>
-<div id="root">
-  <main class="boot-screen" role="status" aria-live="polite" aria-label="Загрузка Renvio">
-    <div class="boot-brand"><img src="/favicon.svg" alt="" /><span>renvio</span></div>
-    <div class="boot-content">
-      <div class="boot-loader" aria-hidden="true"></div>
-      <p class="boot-title">Открываем Renvio</p>
-      <p class="boot-copy">Подготавливаем страницу и ваши данные</p>
-      <div class="boot-track" aria-hidden="true"><span></span></div>
-      <button class="boot-retry" id="boot-retry" type="button" hidden onclick="window.location.reload()">Обновить страницу</button>
-    </div>
-  </main>
-</div>
+<div id="root"></div>
 <noscript>
-  <style>.boot-noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#e7e5e0;color:#23262d;font:15px/1.5 system-ui,sans-serif;text-align:center}.boot-noscript div{max-width:360px}</style>
-  <div class="boot-noscript"><div><strong>Для запуска Renvio включите JavaScript</strong><br />Затем обновите страницу.</div></div>
+  <div>Для запуска Renvio включите JavaScript, затем обновите страницу.</div>
 </noscript>
 <script type="module" src="/src/main.tsx"></script>
 </body>

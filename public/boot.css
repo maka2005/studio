@@ -1,0 +1,150 @@
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.boot-screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px;
+  background: #e7e5e0;
+  color: #23262d;
+  font-family: "Golos Text", system-ui, sans-serif;
+}
+
+.boot-screen::before {
+  position: absolute;
+  z-index: -1;
+  top: -260px;
+  right: -170px;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c2410c12 0, transparent 68%);
+  content: "";
+}
+
+.boot-brand {
+  position: absolute;
+  top: clamp(24px, 5vh, 52px);
+  left: clamp(24px, 5vw, 64px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #23262d;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.boot-brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.boot-content {
+  width: min(100%, 340px);
+  text-align: center;
+}
+
+.boot-loader {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 24px;
+  border: 2px solid #d4d0c8;
+  border-radius: 50%;
+}
+
+.boot-loader::before {
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  border-top-color: #c2410c;
+  border-right-color: #c2410c;
+  border-radius: 50%;
+  animation: boot-spin 0.9s linear infinite;
+  content: "";
+}
+
+.boot-loader::after {
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #c2410c, #f18a57);
+  content: "";
+}
+
+.boot-title {
+  margin: 0;
+  color: #23262d;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.boot-copy {
+  margin: 8px 0 23px;
+  color: #77746f;
+  font-size: 14px;
+}
+
+.boot-track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #d8d4cc;
+}
+
+.boot-track span {
+  display: block;
+  width: 36%;
+  height: 100%;
+  border-radius: inherit;
+  background: #c2410c;
+  animation: boot-progress 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+.boot-retry {
+  margin-top: 24px;
+  padding: 9px 15px;
+  border: 1px solid #c9c4bb;
+  border-radius: 999px;
+  background: #f4f2ed;
+  color: #55524e;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes boot-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes boot-progress {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(310%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-loader::before,
+  .boot-track span { animation: none; }
+  .boot-track span { width: 65%; }
+}
