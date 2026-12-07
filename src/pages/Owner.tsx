@@ -49,6 +49,7 @@ export function Owner() {
     }} />
   }
   if (sess.isPending) return <LoadingScreen label="Открываем кабинет…" />
+  if (sess.isError) return <div className="page"><div className="card col"><p className="err">Не удалось проверить сессию. <button className="link" onClick={() => void sess.refetch()}>Повторить</button></p></div></div>
   if (!sess.data?.user) return <Login slug={b.slug} />
   if (sess.data.user.user_metadata?.must_change_password === true) return <SetInitialPassword />
   return <Cabinet b={b} onLogout={logout} impersonation={sess.data.impersonation} />

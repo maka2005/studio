@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useOutletContext } from 'react-router-dom';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import { publicUrl } from '../lib/publicUrl';
 import type { Business, Ctx } from '../lib/tenant';
 import { Arrow, ArrowLeft, Check, User } from '../lib/icons';
 import { money, telHref } from '../lib/format';
-import { allTokens } from '../lib/tokens';
+
 import { LEGAL_VERSION } from '../lib/legal';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { clientDateLocale, useClientMessages } from '../lib/clientLocale';
@@ -70,17 +70,9 @@ function SignIn({ slug }: { slug: string }) {
 }
 
 function Signed({ b, email, confirmed }: { b: Business; email: string; confirmed: boolean }) {
-  const qc = useQueryClient(); const claimed = useRef(false); const [sure, setSure] = useState<string | null>(null); const [claimErr, setClaimErr] = useState<string | null>(null);
+  const qc = useQueryClient(); const [sure, setSure] = useState<string | null>(null);
   const { locale, m } = useClientMessages();
   const list = useQuery({ queryKey: ['client', 'bookings', b.slug], queryFn: async () => { const { data, error } = await supabase.rpc('my_bookings', { p_slug: b.slug }); if (error) throw error; return (data ?? []) as Row[]; } });
-  useEffect(() => {   // записи, сделанные на этом устройстве до входа, привязываются к аккаунту
-    if (claimed.current) return; claimed.current = true;
-    const tokens = allTokens(b.slug); if (!tokens.length) return;
-    void Promise.all(tokens.map((t) => supabase.rpc('claim_booking', { p_token: t }))).then((rs) => {
-      const bad = rs.find((r) => r.error); if (bad?.error) setClaimErr(bad.error.message);
-      void qc.invalidateQueries({ queryKey: ['client', 'bookings'] });
-    });
-  }, [b.slug, qc]);
   const cancel = useMutation({ mutationFn: async (id: string) => { const { error } = await supabase.rpc('cancel_my_booking', { p_booking: id }); if (error) throw error; },
     onSuccess: () => { setSure(null); void qc.invalidateQueries({ queryKey: ['client', 'bookings'] }); } });
   const logout = async () => { await supabase.auth.signOut(); qc.removeQueries({ queryKey: ['client'] }); qc.removeQueries({ queryKey: ['owner'] }); };
@@ -97,7 +89,6 @@ function Signed({ b, email, confirmed }: { b: Business; email: string; confirmed
           <b>{r.service_name}</b><span>{f(r.starts_at)}</span><span className="muted small">{(m.profile.statuses as Record<string, string>)[r.status] ?? r.status} · {r.car} · {money(r.price_cents / 100, b.currency)}</span>
           {r.can_cancel && (sure === r.id ? <button className="btn danger mini" disabled={cancel.isPending} onClick={() => cancel.mutate(r.id)}>{cancel.isPending ? m.my.cancelling : m.profile.cancelConfirm}</button>
             : <button className="btn ghost mini" onClick={() => setSure(r.id)}>{m.my.cancel}</button>)}</div>))}
-    {claimErr && <p className="err small">{m.profile.claimError(claimErr)}</p>}
     {cancel.isError && <p className="err">{m.profile.errorCancel}</p>}
   </>);
 }

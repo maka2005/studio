@@ -30,7 +30,7 @@ export async function fetchBookingOpen(slug: string): Promise<boolean | null> {
   try {
     const { data, error } = await supabase.functions.invoke('public-api', { body: { action: 'booking_status', slug } });
     if (error || data?.error) return null;
-    return data?.open === false ? false : true;
+    return data?.open === true ? true : data?.open === false ? false : null;
   } catch {
     return null;
   }

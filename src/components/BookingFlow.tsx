@@ -166,9 +166,12 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         <DateField id="other-date" label={m.booking.otherDate} value={day} min={today} onChange={(next) => { setDay(next); setSlot(null); }} />
         {slotsQ.isPending ? <p className="muted">{m.booking.loadSlots}</p> : slotsQ.isError ? <p className="err">{m.booking.slotsError} <button className="link" onClick={() => slotsQ.refetch()}>{m.common.retry}</button></p>
           : slotsQ.data.length === 0 ? <p className="muted">{m.booking.noSlots}</p>
-          : !slotsQ.data.some((s) => s.free) ? <><p className="muted">{m.booking.noFree}</p><WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} /></>
-          : <div className="chips">{slotsQ.data.map((s) => <button key={s.slot} disabled={!s.free} aria-pressed={slot === s.slot}
-              className={`chip ${slot === s.slot ? 'sel' : ''}`} onClick={() => setSlot(s.slot)}>{fmt(s.slot, 'HH:mm')}</button>)}</div>}
+          : !slotsQ.data.some((s) => s.free) ? <><p className="muted">{m.booking.noFree}</p>{serviceIds.length > 1
+              ? <p className="muted small">{locale === 'kk' ? 'Бірнеше қызмет үшін күту тізімі бір қызмет бойынша жасалады. Бір қызметті таңдап, сұраным қалдырыңыз немесе басқа уақыт таңдаңыз.' : 'Лист ожидания создаётся по одной услуге. Для нескольких услуг выберите другое время или оставьте заявку по одной услуге.'}</p>
+              : <WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} />}</>
+          : <><div className="chips">{slotsQ.data.map((s) => <button key={s.slot} disabled={!s.free} aria-pressed={slot === s.slot}
+              className={`chip ${slot === s.slot ? 'sel' : ''}`} onClick={() => setSlot(s.slot)}>{fmt(s.slot, 'HH:mm')}</button>)}</div>
+            {serviceIds.length > 1 && <p className="muted small">{locale === 'kk' ? 'Қолжетімділік бірінші қызметтің басталу уақыты бойынша тексеріледі. Толық визит серверде расталады.' : 'Доступность проверяется по времени начала первой услуги. Полный визит подтверждается сервером.'}</p>}</>}
         <p className="muted small">{m.booking.chooseFree}</p>
         {plan.length > 0 && <div className="card col">
           <span className="muted small">{m.booking.visitPlan}</span>

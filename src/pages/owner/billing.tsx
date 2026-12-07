@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { errText, owner, type OwnerBillingDocument, type OwnerPayment } from '../../lib/api'
 import { planFeatureLabel } from '../../lib/planFeatures'
@@ -31,7 +31,11 @@ function ManualPaymentRequest({ slug, onSubmitted }: { slug: string; onSubmitted
   const [key, setKey] = useState(newIdempotencyKey)
   const [msg, setMsg] = useState('')
   const selected = plans.data?.find((p) => p.code === plan) ?? plans.data?.[0]
-  const amount = selected ? selected.price_kzt * months : 0
+  const periodMonths = selected?.period_months || 1
+  useEffect(() => { if (selected) setMonths(periodMonths) }, [selected?.code, periodMonths])
+  const periods = Math.max(1, Math.ceil(months / periodMonths))
+  const amount = selected ? selected.price_kzt * periods : 0
+  const periodOptions = [1, 3, 6, 12].filter((m) => m % periodMonths === 0)
 
   const send = useMutation({
     mutationFn: () => owner.requestManualPayment(slug, selected!.code, months, key, note),
@@ -60,7 +64,7 @@ function ManualPaymentRequest({ slug, onSubmitted }: { slug: string; onSubmitted
       </label>
       <label className="pf-label">Период
         <select className="field" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-          {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} мес.</option>)}
+          {(periodOptions.length ? periodOptions : [periodMonths]).map((m) => <option key={m} value={m}>{m} мес.</option>)}
         </select>
       </label>
       <label className="pf-label">Комментарий (необязательно)

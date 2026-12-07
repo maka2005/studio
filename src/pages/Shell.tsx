@@ -45,6 +45,7 @@ export function Shell() {
   const [booking, setBooking] = useState<{ service?: string } | null>(null);
   const serviceConsumed = useRef(false);
   const b = q.data;
+  useEffect(() => { if (isOwner) setBooking(null); }, [isOwner]);
   useEffect(() => {
     if (!b) return;
     const base = `/s/${slug}`;
@@ -168,6 +169,6 @@ export function Shell() {
     {!isOwner && <nav className="tabs" aria-label={m.shell.sections}>
       <NavLink end to={base}><Home />{m.shell.navHome}</NavLink><NavLink to={`${base}/services`}><Grid />{m.shell.navServices}</NavLink><NavLink to={`${base}/booking`}><Calendar />{m.shell.navMyBooking}</NavLink></nav>
     }
-    {booking && <BookingFlow b={b} initialService={booking.service} bookingOpen={openState} onClose={() => setBooking(null)} />}
+    {!isOwner && booking && <BookingFlow b={b} initialService={booking.service} bookingOpen={openState} onClose={() => setBooking(null)} />}
   </>);
 }

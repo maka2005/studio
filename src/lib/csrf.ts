@@ -62,9 +62,18 @@ export function csrfFetch(scope: CsrfScope, input: RequestInfo | URL, init?: Req
 }
 
 const apiScope = (url: string): CsrfScope | null => {
-  const path = /^https?:\/\//i.test(url) ? new URL(url).pathname : url.split(/[?#]/, 1)[0];
-  if (/^\/api\/owner(?:[/?]|$)/.test(path ?? '')) return 'owner';
-  if (/^\/api\/platform(?:[/?]|$)/.test(path ?? '')) return 'platform';
+  let path = url.split(/[?#]/, 1)[0] ?? '';
+  if (/^https?:\/\//i.test(url)) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.origin !== window.location.origin) return null;
+      path = parsed.pathname;
+    } catch {
+      return null;
+    }
+  }
+  if (/^\/api\/owner(?:[/?]|$)/.test(path)) return 'owner';
+  if (/^\/api\/platform(?:[/?]|$)/.test(path)) return 'platform';
   return null;
 };
 

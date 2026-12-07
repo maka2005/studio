@@ -97,8 +97,7 @@ export function MyBooking() {
   useEffect(() => {
     if (!action || actionHandled.current || bookingsQ.isPending) return;
     actionHandled.current = true;
-    const target = activeBookings.find((row) => row.token === activeToken)
-      ?? activeBookings[0];
+    const target = activeToken ? activeBookings.find((row) => row.token === activeToken) : (activeBookings.length === 1 ? activeBookings[0] : undefined);
     if (target && action === 'cancel' && target.can_cancel) setConfirmId(target.id);
     if (target && action === 'reschedule' && target.can_reschedule) setRescheduleId(target.id);
     const url = new URL(window.location.href);
