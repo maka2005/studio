@@ -141,7 +141,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
       {step > 1 && chosen.length > 0 && <div className="card col">
         <span className="muted small">{m.booking.selected(chosen.length)}</span>
         {chosen.map((item) => <div className="row between" key={item.id}><span>{item.name}</span><span>{money(item.price_cents / 100, b.currency)}</span></div>)}
-        {step === 2 && serviceIds.length < 3 && <button type="button" className="link" onClick={() => { setSlot(null); setStep(1); }}>{m.booking.addService}</button>}
+        {step === 2 && serviceIds.length < 3 && <button type="button" className="add-service-btn" onClick={() => { setSlot(null); setStep(1); }}><span aria-hidden="true">+</span>{m.booking.addService}</button>}
       </div>}
 
       {step === 1 && (svcQ.isPending ? <p className="muted">{m.common.loading}</p> : <>
