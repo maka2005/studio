@@ -30,8 +30,8 @@ export function OfferPage() {
           {offer.sections.map((section) => {
             const body = section.body
               ?.replace('{operator}', operatorFull)
-              .replace('{bin}', '')
-              .replace('{address}', '')
+              .replace('{bin}', bin ?? '')
+              .replace('{address}', address ?? '')
               .replace('{site}', SITE.url.replace('https://', ''));
             const contacts = body?.includes('{contacts}') ? body.split('{contacts}') : null;
             return (
@@ -43,8 +43,8 @@ export function OfferPage() {
                       <li key={item}>
                         {item
                           .replace('{operator}', operatorFull)
-                          .replace('{bin}', '')
-                          .replace('{address}', '')
+                          .replace('{bin}', bin ?? '')
+                          .replace('{address}', address ?? '')
                           .replace('{site}', SITE.url.replace('https://', ''))}
                       </li>
                     ))}

@@ -8,6 +8,7 @@ import { money, telHref } from '../../lib/format'
 import { isFullPhone, maskPhone, PHONE_PLACEHOLDER } from '../../lib/phone'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import type { Business } from '../../lib/tenant'
+import { isAutoBusiness } from '../../lib/businessTypes'
 import { Sheet } from '../../components/Sheet'
 import { Err, STATUS, fmtT, today, useAct } from './shared'
 
@@ -338,13 +339,10 @@ function Actions({
   )
 }
 
-const Contact = z.object({
+const Contact = (isAuto: boolean) => z.object({
   name: z.string().trim().min(1).max(80),
-  phone: z
-    .string()
-    .trim()
-    .refine(isFullPhone),
-  car: z.string().trim().min(2).max(60),
+  phone: z.string().trim().refine(isFullPhone),
+  car: isAuto ? z.string().trim().min(2).max(60) : z.string().trim().max(60),
 })
 function AddBooking({
   b,
@@ -356,11 +354,15 @@ function AddBooking({
   onDone: () => void
 }) {
   const a = useAct(onDone, onClose)
+  const isAuto = isAutoBusiness(b.business_type)
+  const field = isAuto
+    ? { label: 'Автомобиль', placeholder: 'Марка и модель', empty: 'Не указан' }
+    : { label: 'Пожелание (необязательно)', placeholder: 'Например: удобный мастер, комментарий', empty: 'Без пожеланий' }
   const svc = useQuery({ queryKey: ['owner', 'svc', b.slug], queryFn: () => fetchServices(b.slug) })
   const [service, setService] = useState<string | null>(null)
   const [slot, setSlot] = useState<string | null>(null)
   const [f, setF] = useState({ name: '', phone: '', car: '' })
-  const v = Contact.safeParse(f)
+  const v = Contact(isAuto).safeParse(f)
   return (
     <Sheet title="Новая запись" onClose={onClose}>
       <Err m={a.msg} />
@@ -388,10 +390,11 @@ function AddBooking({
         <input
           key={k}
           className="field"
-          placeholder={{ name: 'Имя', phone: PHONE_PLACEHOLDER, car: 'Автомобиль' }[k]}
+          placeholder={{ name: 'Имя', phone: PHONE_PLACEHOLDER, car: field.placeholder }[k]}
+          aria-label={{ name: 'Имя', phone: 'Телефон', car: field.label }[k]}
           type={k === 'phone' ? 'tel' : 'text'}
           inputMode={k === 'phone' ? 'tel' : undefined}
-          maxLength={k === 'phone' ? 18 : undefined}
+          maxLength={k === 'phone' ? 18 : k === 'car' ? 60 : 80}
           value={f[k]}
           onChange={(e) => setF({ ...f, [k]: k === 'phone' ? maskPhone(e.target.value, f.phone) : e.target.value })}
         />
@@ -399,7 +402,7 @@ function AddBooking({
       <button
         className="btn"
         disabled={!service || !slot || !v.success || a.busy}
-        onClick={() => a.run(() => owner.create(b.slug, { service: service!, start: slot!, ...f }))}
+        onClick={() => a.run(() => owner.create(b.slug, { service: service!, start: slot!, name: f.name, phone: f.phone, car: isAuto ? f.car : f.car.trim() || field.empty }))}
       >
         Создать запись
       </button>

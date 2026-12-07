@@ -147,7 +147,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         {servicesUnavailable && <p className="err small" role="status">{m.booking.fallbackNote} <button className="link" onClick={() => void svcQ.refetch()}>{m.common.retry}</button></p>}
         {services.length === 0 ? <p className="muted">{m.booking.noServices}</p> : <>
           <label className="sr-only" htmlFor={`booking-service-search-${b.slug}`}>{m.booking.searchLabel}</label>
-          <input id={`booking-service-search-${b.slug}`} className="field" type="search" placeholder={m.booking.searchPlaceholder} value={serviceSearch} onChange={(e) => { setServiceSearch(e.target.value); setServiceIds([]); }} />
+          <input id={`booking-service-search-${b.slug}`} className="field" type="search" placeholder={m.booking.searchPlaceholder} value={serviceSearch} onChange={(e) => setServiceSearch(e.target.value)} />
           {svcCategories.length > 1 && <div className="service-category-filter" aria-label={m.booking.categoriesLabel}>
             {[allServicesCategory(locale), ...svcCategories].map((item) => <button key={item} className={`chip ${serviceCategory === item || (item === allServicesCategory(locale) && serviceCategory === ALL_SERVICES_CATEGORY) ? 'sel' : ''}`} aria-pressed={serviceCategory === item} onClick={() => setServiceCategory(item)}>{item}</button>)}
           </div>}

@@ -36,7 +36,7 @@ function toPlans(rows: PlanRow[]): Plan[] | null {
       description: base?.description ?? (typeof row.description === 'string' ? row.description : ''),
       highlighted: code === 'pro',
       limits: toLimits(row.limits),
-      included: fallbackPlans[0]?.included ?? [],
+      included: base?.included ?? [],
     });
   }
   return result.length ? result : null;

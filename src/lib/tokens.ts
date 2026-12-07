@@ -16,7 +16,7 @@ export function allTokens(slug: string): string[] {
     const last = localStorage.getItem(`booking:${slug}`);
     if (last && !arr.includes(last)) arr.push(last);
   } catch { /* приватный режим */ }
-  return arr;
+  return arr.slice(-20);
 }
 export function saveToken(slug: string, token: string) {
   try {

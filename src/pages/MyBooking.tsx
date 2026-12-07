@@ -22,7 +22,7 @@ import { clientDateLocale, clientErrText, useClientMessages } from '../lib/clien
 // Токен берётся из приватной ссылки (#t=...) либо из хранилища этого устройства. Фрагмент не уходит на сервер.
 function readToken(slug: string): string | null {
   const url = new URL(window.location.href);
-  const fromHash = /t=([0-9a-zA-Z_-]{12,})/.exec(url.hash.slice(1))?.[1] ?? null;
+  const fromHash = /(?:^|[?&#])t=([0-9a-zA-Z_-]{12,})(?:[&#]|$)/.exec(url.hash.slice(1))?.[1] ?? null;
   const token = url.searchParams.get('t') ?? fromHash;
   if (token) {
     saveToken(slug, token);
