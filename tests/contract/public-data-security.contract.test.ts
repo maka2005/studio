@@ -33,6 +33,14 @@ describe('public data security contract', () => {
     expect(migration).toContain('revoke select on table public.services from anon, authenticated');
   });
 
+  it('allows the public tenant read scopes in the central rate limiter', () => {
+    const migration = read('supabase/migrations/20261207204335_allow_public_tenant_read_rate_scopes.sql');
+
+    expect(migration).toContain("'tenant_config', 'public_reviews'");
+    expect(migration).toContain('grant execute on function public.consume_public_rate');
+    expect(migration).toContain('to service_role');
+  });
+
   it('relocates relocatable extensions and hardens SECURITY DEFINER search paths', () => {
     const migration = read('supabase/migrations/20261207151816_relocate_relocatable_extensions.sql');
 
