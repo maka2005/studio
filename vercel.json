@@ -168,7 +168,7 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     {
       "source": "/s/:slug",
-      "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(facebookexternalhit|twitterbot|telegrambot|whatsapp|slackbot|discordbot|linkedinbot|vkshare).*" }],
+      "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(facebookexternalhit|twitterbot|telegrambot|whatsapp|slackbot|discordbot|linkedinbot|vkshare|googlebot|bingbot|yandexbot).*" }],
       "destination": "/api/tenant-meta?slug=:slug"
     },
     { "source": "/features", "destination": "/features/index.html" },

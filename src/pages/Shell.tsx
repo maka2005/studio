@@ -110,14 +110,23 @@ export function Shell() {
       const schemaType = ({ autoservice: 'AutoRepair', detailing: 'AutoRepair', carwash: 'CarWash', tires: 'AutoRepair', barbershop: 'BarberShop', beauty: 'BeautySalon', other: 'LocalBusiness' } as Record<string, string>)[b.business_type] ?? 'LocalBusiness';
       const structuredData = {
         '@context': 'https://schema.org',
-        '@type': schemaType,
-        '@id': `${canonical}#business`,
-        name: b.name,
-        description: b.description || undefined,
-        url: canonical,
-        image,
-        telephone: b.phone || undefined,
-        address: b.address ? { '@type': 'PostalAddress', streetAddress: b.address, addressCountry: 'KZ' } : undefined,
+        '@graph': [
+          {
+            '@type': schemaType,
+            '@id': `${canonical}#business`,
+            name: b.name,
+            description: b.seo.description || b.description || undefined,
+            url: canonical,
+            image,
+            telephone: b.phone || undefined,
+            address: b.address ? { '@type': 'PostalAddress', streetAddress: b.address, addressCountry: 'KZ' } : undefined,
+          },
+          { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: title, description, about: { '@id': `${canonical}#business` }, isPartOf: { '@id': `${publicUrl('/')}#website` }, inLanguage: locale === 'kk' ? 'kk-KZ' : 'ru-KZ' },
+          { '@type': 'BreadcrumbList', itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Главная Renvio', item: publicUrl('/') },
+            { '@type': 'ListItem', position: 2, name: b.name, item: canonical },
+          ] },
+        ],
       };
       schema = document.createElement('script');
       schema.type = 'application/ld+json';

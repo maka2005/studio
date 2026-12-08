@@ -160,6 +160,42 @@ function applyMeta(template, r) {
   html = upsert(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${esc(r.title)}" />`);
   html = upsert(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${esc(r.description)}" />`);
   html = upsert(html, /<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="x-default" href="${url}" />`);
+  html = html.replace(/<script\s+data-seo-jsonld>[\s\S]*?<\/script>/gi, '');
+  if (r.route === '/') {
+    const schema = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': `${site}/#organization`,
+          name: 'Renvio',
+          url: `${site}/`,
+          description: r.description,
+          areaServed: { '@type': 'Country', name: 'Казахстан' },
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${site}/#website`,
+          url: `${site}/`,
+          name: 'Renvio',
+          publisher: { '@id': `${site}/#organization` },
+          inLanguage: ['ru-KZ', 'kk-KZ'],
+        },
+        {
+          '@type': 'WebPage',
+          '@id': `${url}#webpage`,
+          url,
+          name: r.title,
+          description: r.description,
+          isPartOf: { '@id': `${site}/#website` },
+          about: { '@id': `${site}/#organization` },
+          inLanguage: 'ru-KZ',
+        },
+      ],
+    };
+    const json = JSON.stringify(schema).replaceAll('<', '\\u003c');
+    html = html.replace(/<\/head>/i, `<script type="application/ld+json" data-seo-jsonld>${json}</script></head>`);
+  }
   return html;
 }
 
