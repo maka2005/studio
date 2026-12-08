@@ -29,7 +29,7 @@ function ServiceRow({
   const a = useAct(onSaved)
   const isAuto = isAutoBusiness(b.business_type)
   const [name, setName] = useState(s.name)
-  const [category, setCategory] = useState(s.category || 'Другое')
+  const [category, setCategory] = useState(s.category || serviceCategoriesFor(b.business_type)[0] || 'Другое')
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [price, setPrice] = useState(String(s.price_cents / 100))
   const [min, setMin] = useState(String(s.duration_minutes))
@@ -126,7 +126,7 @@ export function Services({ b }: { b: Business }) {
         <ServiceRow
           key={n}
           b={b}
-          s={{ id: null, name: '', category: 'Другое', price_cents: 0, duration_minutes: 60 }}
+          s={{ id: null, name: '', category: serviceCategoriesFor(b.business_type)[0] ?? 'Другое', price_cents: 0, duration_minutes: 60 }}
           categoryOptions={[...new Set([...serviceCategoriesFor(b.business_type), ...serviceCategories(q.data ?? [])])]}
           onSaved={() => {
             saved()

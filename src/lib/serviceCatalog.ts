@@ -4,6 +4,15 @@ import type { Locale } from './locale';
 
 export const SERVICE_CATEGORIES = ['Салон', 'Мойка', 'Полировка', 'Защита кузова', 'Кузовной ремонт', 'Колёса', 'Другое'] as const;
 export const SERVICE_CATEGORIES_OTHER = ['Стрижка', 'Окрашивание', 'Укладка', 'Массаж', 'Маникюр', 'Педикюр', 'Уход', 'Другое'] as const;
+const CATEGORIES_BY_BUSINESS: Record<string, readonly string[]> = {
+  autoservice: ['Диагностика', 'Ремонт двигателя', 'Ремонт ходовой', 'Электрика', 'Кузовной ремонт', 'Другое'],
+  detailing: ['Мойка', 'Химчистка', 'Полировка', 'Защита кузова', 'Детейлинг салона', 'Другое'],
+  carwash: ['Комплексная мойка', 'Кузов', 'Салон', 'Двигатель', 'Дополнительные услуги', 'Другое'],
+  tires: ['Шиномонтаж', 'Балансировка', 'Ремонт шин', 'Хранение колёс', 'Дополнительные услуги', 'Другое'],
+  barbershop: ['Стрижки', 'Борода и бритьё', 'Комплексные услуги', 'Уход', 'Другое'],
+  beauty: ['Маникюр', 'Педикюр', 'Стрижки', 'Окрашивание', 'Укладка', 'Уход', 'Другое'],
+  other: ['Консультация', 'Основные услуги', 'Дополнительные услуги', 'Другое'],
+};
 export const ALL_SERVICES_CATEGORY = 'Все услуги';
 export const ALL_SERVICES_CATEGORY_KK = 'Барлық қызметтер';
 
@@ -28,7 +37,7 @@ const CATEGORY_KK: Record<string, string> = {
 
 /** Категории услуг зависят от типа бизнеса организации. */
 export function serviceCategoriesFor(type?: string | null, locale?: Locale): readonly string[] {
-  const list = isAutoBusiness(type) ? SERVICE_CATEGORIES : SERVICE_CATEGORIES_OTHER;
+  const list = CATEGORIES_BY_BUSINESS[type ?? 'autoservice'] ?? (isAutoBusiness(type) ? SERVICE_CATEGORIES : SERVICE_CATEGORIES_OTHER);
   return locale === 'kk' ? list.map((c) => localizeCategory(c, locale)) : list;
 }
 const normalize = (value: string) => value.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');

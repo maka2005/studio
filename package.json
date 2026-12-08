@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/tenant.mjs build && vite",
-    "build": "node scripts/tenant.mjs build && tsc --noEmit && vite build && node scripts/prerender-marketing.mjs && node scripts/generate-sitemap.mjs",
+    "build": "node scripts/tenant.mjs build && tsc --noEmit && vite build && node scripts/prerender-marketing.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

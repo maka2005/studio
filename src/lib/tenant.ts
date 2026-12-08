@@ -15,6 +15,7 @@ export const Business = z.object({
   demo: z.boolean().optional(),
   images: z.object({ logo: z.string().default(defaultImage), hero: z.string().default(defaultImage) })
     .default({ logo: defaultImage, hero: defaultImage }),
+  seo: z.object({ title: z.string().default(''), description: z.string().default(''), social_image: z.string().default('') }).default({ title: '', description: '', social_image: '' }),
   gallery: z.array(z.object({ image: z.string(), caption: z.string() })).default([]),
   cards: z.object({
     booking: Card.default(defaultCards.booking),

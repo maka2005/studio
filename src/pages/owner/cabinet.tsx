@@ -9,7 +9,6 @@ import { ExportButton } from './shared';
 import { TAB_GROUPS, TAB_LABELS, TABS, billingEventDetail, billingEventTitle } from './shared.logic';
 // Тяжёлые разделы кабинета грузятся только при открытии вкладки.
 const Bookings = lazy(() => import('./bookings').then((m) => ({ default: m.Bookings })))
-const MyAccess = lazy(() => import('./team').then((m) => ({ default: m.MyAccess })))
 const TeamAccess = lazy(() => import('./team').then((m) => ({ default: m.TeamAccess })))
 const TeamResources = lazy(() => import('./team').then((m) => ({ default: m.TeamResources })))
 const AuditHistory = lazy(() => import('./reports').then((m) => ({ default: m.AuditHistory })))
@@ -268,7 +267,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
   const planUsage=useQuery({queryKey:['owner','plan-usage',b.slug],queryFn:()=>owner.planUsage(b.slug),enabled:access.data==='owner'||access.data==='manager',retry:false,refetchOnWindowFocus:true})
   const archiveStatus=useQuery({queryKey:['owner','archive-status',b.slug],queryFn:()=>owner.archiveStatus(b.slug),enabled:access.data==='owner',retry:false})
   const role=access.data
-  const roleTabs=(role==='staff'?['Записи','Поддержка','Мой доступ']:role==='manager'?TABS.filter((t)=>!['Студия','Фото','Уведомления','Документы'].includes(t)):TABS) as readonly (typeof TABS)[number][]
+  const roleTabs=(role==='staff'?['Записи','Поддержка']:role==='manager'?TABS.filter((t)=>!['Студия','Фото','Уведомления','Документы'].includes(t)):TABS) as readonly (typeof TABS)[number][]
   const visibleTabs=roleTabs.filter(t=>!(t==='Отзывы'&&planUsage.data?.features.reviews===false))
   const groupList=TAB_GROUPS.map(g=>({name:g.name,tabs:g.tabs.filter((t)=>visibleTabs.includes(t)) as (typeof TABS)[number][]})).filter(g=>g.tabs.length>0)
   const activeGroup=groupList.find(g=>g.tabs.includes(tab))
@@ -279,7 +278,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
     // Infinite-strap queries need InfiniteData in the cache, otherwise the tab sees an empty list.
     const warmInfinite=(queryKey:unknown[],queryFn:()=>Promise<unknown>)=>void qc.prefetchInfiniteQuery({queryKey,queryFn,initialPageParam:null,staleTime:30_000})
     switch(t){
-      case 'Счета и оплата': warm(['owner','billing-documents',b.slug],()=>owner.billingDocuments(b.slug));warm(['owner','payments',b.slug],()=>owner.payments(b.slug));break
+      case 'Счета и оплата': warm(['owner','billing-documents',b.slug],()=>owner.billingDocuments(b.slug));warmInfinite(['owner','payments',b.slug],()=>owner.paymentsPage(b.slug,1,0));break
       case 'Услуги': warm(['owner','services',b.slug],()=>fetchServices(b.slug,true));break
       case 'Ожидание': warmInfinite(['owner','waitlist-page',b.slug],()=>owner.waitlistPage(b.slug,50,null));break
       case 'Отзывы': warmInfinite(['owner','reviews-page',b.slug],()=>owner.reviewsPage(b.slug,50,null));break
@@ -408,7 +407,6 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
             {tab === 'Записи' && <Bookings b={b} role={role??undefined} />}
             {tab === 'Сотрудники' && role === 'owner' && <TeamAccess b={b} />}
             {tab === 'Сотрудники' && role === 'manager' && <TeamAccess b={b} canManageManagers={false} />}
-            {tab === 'Мой доступ' && <MyAccess b={b} />}
             {tab === 'Личный кабинет' && <OwnerAccount slug={b.slug} canExport={role==='owner'} canRespond={role==='owner'} latestSuspension={billingNoticeItems.find(e=>e.event_type==='suspended')} />}
             {tab === 'Счета и оплата' && <Billing slug={b.slug} onOpenSupport={() => setTab('Поддержка')} />}
             {tab === 'Центр уведомлений' && <OwnerNotificationCenter slug={b.slug} canRespond={role === 'owner'} />}

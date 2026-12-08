@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { errText, owner, type OwnerBillingDocument, type OwnerPayment } from '../../lib/api'
 import { planFeatureLabel } from '../../lib/planFeatures'
 
@@ -83,7 +83,14 @@ export function Billing({ slug, onOpenSupport }: { slug: string; onOpenSupport?:
   const sub = useQuery({ queryKey: ['owner', 'subscription', slug], queryFn: () => owner.subscription(slug), retry: false })
   const usage = useQuery({ queryKey: ['owner', 'plan-usage', slug], queryFn: () => owner.planUsage(slug), retry: false })
   const docs = useQuery({ queryKey: ['owner', 'billing-documents', slug], queryFn: () => owner.billingDocuments(slug), retry: false })
-  const payments = useQuery({ queryKey: ['owner', 'payments', slug], queryFn: () => owner.payments(slug), retry: false })
+  const payments = useInfiniteQuery({
+    queryKey: ['owner', 'payments', slug],
+    queryFn: ({ pageParam }) => owner.paymentsPage(slug, pageParam === 0 ? 1 : 10, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => last.has_more ? pages.reduce((n, page) => n + page.items.length, 0) : undefined,
+    retry: false,
+  })
+  const paymentItems = payments.data?.pages.flatMap((page) => page.items) ?? []
 
   const limits: [string, string][] = [['employees', 'Сотрудники'], ['services', 'Услуги'], ['bookings_per_month', 'Записи за месяц'], ['branches', 'Филиалы']]
   const values = usage.data?.usage ?? {}
@@ -139,11 +146,12 @@ export function Billing({ slug, onOpenSupport }: { slug: string; onOpenSupport?:
     <section className="card col">
       <b>История платежей</b>
       {payments.isPending && <p className="muted small">Загружаем платежи…</p>}
-      {payments.isError && <p className="err small">Не удалось загрузить платежи: {errText(payments.error)}.</p>}
-      {payments.data?.length === 0 && <p className="muted">Платежей пока не зарегистрировано.</p>}
-      {payments.data?.map((p: OwnerPayment) => <div className="card row between wrap" key={p.id}>
+      {paymentItems.length === 0 && !payments.isPending && <p className="muted">Платежей пока не зарегистрировано.</p>}
+      {paymentItems.map((p: OwnerPayment) => <div className="card row between wrap" key={p.id}>
         <div><b>{kzt(p.amount_kzt)} · {PAY_STATUS[p.status] ?? p.status}</b><p className="muted small">{PAY_METHOD[p.method] ?? p.method} · {date(p.received_at)} · период {date(p.period_start)} — {date(p.period_end)}</p>{p.plan_code && <p className="muted small">{esc(p.plan_code)} · {p.period_months} мес.</p>}{p.note && <p className="muted small">{esc(p.note)}</p>}{p.refund_reason && <p className="err small">Причина возврата: {esc(p.refund_reason)}</p>}</div>
       </div>)}
+      {payments.isError && <p className="err small">Не удалось загрузить платежи: {errText(payments.error)}.</p>}
+      {payments.hasNextPage && <button className="btn ghost mini" disabled={payments.isFetchingNextPage} onClick={() => void payments.fetchNextPage()}>{payments.isFetchingNextPage ? 'Загружаем…' : 'Показать ещё'}</button>}
     </section>
 
     <section className="card col">

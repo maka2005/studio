@@ -63,20 +63,21 @@ export function Shell() {
       other: 'сервис',
     } as Record<string, string>)[b.business_type] ?? BUSINESS_TYPES.find((item) => item.code === b.business_type)?.label ?? 'сервис';
     const serviceNames = b.services.slice(0, 4).map((service) => service.name).join(', ');
-    const title = isServiceCatalog
+    const defaultTitle = isServiceCatalog
       ? `${b.name} — услуги и цены`
       : isPublicLanding
         ? `${b.name} — ${businessKind} · запись онлайн`
         : b.name;
+    const title = (isPublicLanding ? b.seo.title.trim() : '') || defaultTitle;
     const fallbackDescription = isServiceCatalog
       ? `${b.name}: услуги и цены — ${serviceNames}. Онлайн-запись на удобное время.`
       : `${b.name}: услуги, контакты и онлайн-запись. ${b.address ? `Адрес: ${b.address}.` : ''}`;
-    const description = ((isPublicLanding ? b.description.trim() : '') || fallbackDescription)
+    const description = ((isPublicLanding ? b.seo.description.trim() : '') || (isPublicLanding ? b.description.trim() : '') || fallbackDescription)
       .replace(/\s+/g, ' ')
       .slice(0, 300);
     const canonical = publicUrl(pathname);
     const customHero = b.images.hero && b.images.hero !== '/servio-default.svg';
-    const imagePath = customHero ? assetUrl(slug, b.images.hero) : '/og-renvio.png';
+    const imagePath = b.seo.social_image.trim() || (customHero ? assetUrl(slug, b.images.hero) : '/og-renvio.png');
     const image = /^https?:\/\//i.test(imagePath) ? imagePath : publicUrl(imagePath);
     const robots = shouldIndex
       ? 'index, follow, max-image-preview:large'

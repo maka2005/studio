@@ -31,6 +31,8 @@ export function Settings({ b }: { b: Business }) {
     address: b.address,
     route_url: b.route_url ?? '',
     description: b.description,
+    seoTitle: b.seo.title,
+    seoDescription: b.seo.description,
     cards: b.cards,
     hours: b.hours,
     breaks: b.breaks ?? {},
@@ -53,6 +55,7 @@ export function Settings({ b }: { b: Business }) {
         address: f.address.trim(),
         route_url: f.route_url,
         description: f.description,
+        seo: { ...b.seo, title: f.seoTitle.trim(), description: f.seoDescription.trim() },
         cards: f.cards,
         hours: f.hours,
       }, {
@@ -154,6 +157,12 @@ export function Settings({ b }: { b: Business }) {
         <input id="ru" className="field" placeholder="https://go.2gis.com/..." value={f.route_url} onChange={(e) => setF({ ...f, route_url: e.target.value })} />
         <label className="muted small" htmlFor="ds">Описание</label>
         <textarea id="ds" className="field" rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <h3>SEO и превью при отправке ссылки</h3>
+        <label className="muted small" htmlFor="seo-title">Заголовок страницы</label>
+        <input id="seo-title" className="field" maxLength={100} placeholder={b.name} value={f.seoTitle} onChange={(e) => setF({ ...f, seoTitle: e.target.value })} />
+        <label className="muted small" htmlFor="seo-description">Текст для поиска и соцсетей</label>
+        <textarea id="seo-description" className="field" rows={3} maxLength={300} placeholder="Коротко расскажите об услугах студии и онлайн-записи" value={f.seoDescription} onChange={(e) => setF({ ...f, seoDescription: e.target.value })} />
+        <p className="muted small">Картинку для карточки ссылки можно загрузить в разделе «Фото и оформление».</p>
       </div>
 
       <h3>Часы работы</h3>
@@ -280,6 +289,7 @@ export function Media({ b }: { b: Business }) {
   })
   const [logo, setLogo] = useState(b.images.logo)
   const [hero, setHero] = useState(b.images.hero)
+  const [socialImage, setSocialImage] = useState(b.seo.social_image)
   const [works, setWorks] = useState<Work[]>(b.gallery)
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -288,7 +298,7 @@ export function Media({ b }: { b: Business }) {
   const trash = useRef<string[]>([])
   const upload = async (
     file: File | undefined,
-    kind: 'logo' | 'hero' | 'work',
+    kind: 'logo' | 'hero' | 'work' | 'social',
     done: (url: string) => void,
   ) => {
     if (!file) return
@@ -314,7 +324,13 @@ export function Media({ b }: { b: Business }) {
     }
   }
   const save = useMutation({
-    mutationFn: () => owner.updateConfig(b.slug, { images: { logo, hero }, gallery: works }),
+    mutationFn: async () => {
+      await owner.updateSettings(b.slug, {
+        images: { logo, hero },
+        gallery: works,
+        seo: { ...b.seo, social_image: socialImage },
+      }, {})
+    },
     onSuccess: () => {
       setSaved(true)
       setMsg(null)
@@ -335,7 +351,7 @@ export function Media({ b }: { b: Business }) {
   }
   return (
     <>
-      <div className="admin-subheading"><div><h2>Фото и оформление</h2><p className="muted small">Логотип, обложка и работы, которые отображаются клиентам.</p></div></div>
+      <div className="admin-subheading"><div><h2>Фото и оформление</h2><p className="muted small">Логотип, обложка, фото для соцсетей и работы студии.</p></div></div>
       <Err m={msg} />
       {saved && (
         <p className="muted" role="status">
@@ -343,6 +359,16 @@ export function Media({ b }: { b: Business }) {
         </p>
       )}
       <div className="admin-media-grid">
+      <div className="card col">
+        <b>Картинка для ссылки в соцсетях</b>
+        {socialImage ? <img className="thumb wide" src={assetUrl(b.slug, socialImage)} alt="Предпросмотр изображения ссылки" width={640} height={336} /> : <p className="muted small">Пока используется обложка студии.</p>}
+        <label className="btn ghost mini filebtn">
+          {busy === 'social' ? 'Загружаем…' : socialImage ? 'Заменить картинку' : 'Загрузить картинку'}
+          <input type="file" accept={ACCEPT} hidden disabled={!!busy} onChange={onFile((f) => void upload(f, 'social', (url) => { if (socialImage) trash.current.push(socialImage); setSocialImage(url) }))} />
+        </label>
+        {socialImage && <button type="button" className="btn ghost mini" onClick={() => { trash.current.push(socialImage); setSocialImage('') }}>Использовать обложку вместо неё</button>}
+        <p className="muted small">Для карточки ссылки лучше подойдёт горизонтальное изображение. Оно будет видно в WhatsApp, Telegram и соцсетях.</p>
+      </div>
       <div className="card col">
         <b>Логотип</b>
         <div className="row">

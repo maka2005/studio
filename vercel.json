@@ -165,6 +165,12 @@
     }
   ],
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    {
+      "source": "/s/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(facebookexternalhit|twitterbot|telegrambot|whatsapp|slackbot|discordbot|linkedinbot|vkshare).*" }],
+      "destination": "/api/tenant-meta?slug=:slug"
+    },
     { "source": "/features", "destination": "/features/index.html" },
     { "source": "/features/", "destination": "/features/index.html" },
     { "source": "/pricing", "destination": "/pricing/index.html" },

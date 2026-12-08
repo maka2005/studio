@@ -217,6 +217,8 @@ export const owner = {
   respondPriceChange: (slug:string,id:string,accept:boolean) => rpc<void>('owner_respond_price_change', { p_slug:slug,p_id:id,p_accept:accept }),
   billingDocuments: (slug: string) => rpc<OwnerBillingDocument[]>('owner_billing_documents', { p_slug: slug }),
   payments: (slug: string) => rpc<OwnerPayment[]>('owner_payments', { p_slug: slug }),
+  paymentsPage: (slug: string, limit = 10, offset = 0) =>
+    rpc<{ items: OwnerPayment[]; has_more: boolean }>('owner_payments_page', { p_slug: slug, p_limit: limit, p_offset: offset }),
   availablePlans: () => rpc<AvailablePlan[]>('owner_available_plans', {}),
   requestManualPayment: (slug: string, planCode: string, months: number, idempotencyKey: string, note?: string) =>
     rpc<ManualPaymentRequest>('owner_request_manual_payment', {
@@ -254,11 +256,10 @@ export const owner = {
     if (error) { const context=(error as {context?:Response}).context;const body=await context?.clone().json().catch(()=>null);throw new Error(context?.status===429?'rate_limited':body?.error??'team_request_failed'); }
     if (data?.error) throw new Error(String(data.error)); return data as {members:{user_id:string;email:string;role:'manager'|'staff';resource_id:string|null;resource_name:string|null}[];ok?:boolean;created?:boolean;temporary_password?:string|null};
   },
-  teamAction: async (slug:string,action:'reset_password'|'enroll_recovery'|'recover',args:Record<string,unknown>={})=>{
-    if(action==='recover') return ownerRequest<{ok:boolean;temporary_password?:string;audit_pending?:boolean;recovery_key?:string|null}>('recover',{slug,action,...args});
+  teamAction: async (slug:string,action:'reset_password',args:Record<string,unknown>={})=>{
     const {data,error}=await invokeOwnerTeam({slug,action,...args});
     if(error){const context=(error as {context?:Response}).context;const body=await context?.clone().json().catch(()=>null);throw new Error(context?.status===429?'rate_limited':body?.error??'recovery_failed')}
-    if(data?.error)throw new Error(String(data.error));return data as {ok:boolean;temporary_password?:string;audit_pending?:boolean;recovery_key?:string|null}
+    if(data?.error)throw new Error(String(data.error));return data as {ok:boolean;temporary_password?:string;audit_pending?:boolean}
   },
   cancel: (id: string) => rpc<void>('owner_cancel', { p_booking: id }),
   erase: (id: string) => rpc<void>('owner_erase_customer', { p_booking: id }),

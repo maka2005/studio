@@ -58,6 +58,7 @@ const OWNER_RPCS = new Set([
   'owner_respond_price_change',
   'owner_billing_documents',
   'owner_payments',
+  'owner_payments_page',
   'owner_available_plans',
   'owner_request_manual_payment',
   'owner_notification_templates',
@@ -443,25 +444,6 @@ async function handler(req, res) {
 
       setSessionCookies(res, payload.session, 60 * 60 * 24 * 30, sessionCsrf(jar));
       return send(res, 200, { user: payload.user || null });
-    }
-
-    if (action === 'recover') {
-      const body = await parseBody(req);
-      const result = await fetch(`${cfg.url}/functions/v1/owner-team`, {
-        method: 'POST',
-        headers: {
-          apikey: cfg.anon,
-          'Content-Type': 'application/json',
-          ...proxyHeaders(req),
-        },
-        body: JSON.stringify({ ...body, action: 'recover' }),
-      });
-
-      return send(
-        res,
-        result.status,
-        await result.json().catch(() => ({ error: 'request_failed' }))
-      );
     }
 
     if (!session?.access) {
