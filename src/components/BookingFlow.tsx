@@ -15,7 +15,8 @@ import { supabase } from '../lib/supabase';
 import { saveToken, saveWaitlistToken } from '../lib/tokens';
 import { CustomerTelegramOptIn } from './CustomerTelegramOptIn';
 import { PushOptIn } from './PushOptIn';
-import { ALL_SERVICES_CATEGORY, allServicesCategory, filterServices, serviceCategories } from '../lib/serviceCatalog';
+import { ALL_SERVICES_CATEGORY, filterServices, localizeCategory, serviceCategories } from '../lib/serviceCatalog';
+import { ServiceCategoryAccordion } from './ServiceCategoryAccordion';
 import { extraField, isAutoBusiness } from '../lib/businessTypes';
 import { getAttribution } from '../lib/attribution';
 import { clientDateLocale, clientErrText, useClientMessages } from '../lib/clientLocale';
@@ -44,7 +45,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
   // Several services are booked as one visit: the backend schedules them back-to-back.
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [serviceSearch, setServiceSearch] = useState('');
-  const [serviceCategory, setServiceCategory] = useState(ALL_SERVICES_CATEGORY);
+  const [expandedServiceCategory, setExpandedServiceCategory] = useState<string | null>(null);
   const today = formatInTimeZone(new Date(), b.timezone, 'yyyy-MM-dd');
   const [day, setDay] = useState(today);
   const [slot, setSlot] = useState<string | null>(null);
@@ -83,7 +84,13 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
     });
   })();
   const svcCategories = serviceCategories(services, locale);
-  const filteredServices = filterServices(services, serviceSearch, serviceCategory, locale);
+  useEffect(() => { setExpandedServiceCategory((current) => current && svcCategories.includes(current) ? current : svcCategories[0] ?? null); }, [svcCategories]);
+  const filteredServices = filterServices(services, serviceSearch, ALL_SERVICES_CATEGORY, locale);
+  const serviceGroups = svcCategories.map((label) => ({
+    label,
+    services: filteredServices.filter((service) => localizeCategory(service.category ?? '', locale) === label),
+  })).filter((group) => group.services.length > 0);
+  const visibleExpandedServiceCategory = serviceGroups.some((group) => group.label === expandedServiceCategory) ? expandedServiceCategory : serviceGroups.length === 1 ? serviceGroups[0]!.label : null;
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => {
     const d = new Date(new Date(`${today}T12:00:00Z`).getTime() + i * 864e5);
     return { iso: d.toISOString().slice(0, 10), wd: d.toLocaleDateString(locale === 'kk' ? 'kk-KZ' : 'ru-RU', { weekday: 'short', timeZone: 'UTC' }), n: d.getUTCDate() };
@@ -149,15 +156,17 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         {services.length === 0 ? <p className="muted">{m.booking.noServices}</p> : <>
           <label className="sr-only" htmlFor={`booking-service-search-${b.slug}`}>{m.booking.searchLabel}</label>
           <input id={`booking-service-search-${b.slug}`} className="field" type="search" placeholder={m.booking.searchPlaceholder} value={serviceSearch} onChange={(e) => setServiceSearch(e.target.value)} />
-          {svcCategories.length > 1 && <div className="service-category-filter" aria-label={m.booking.categoriesLabel}>
-            {[allServicesCategory(locale), ...svcCategories].map((item) => <button key={item} className={`chip ${serviceCategory === item || (item === allServicesCategory(locale) && serviceCategory === ALL_SERVICES_CATEGORY) ? 'sel' : ''}`} aria-pressed={serviceCategory === item} onClick={() => setServiceCategory(item)}>{item}</button>)}
-          </div>}
           <p className="muted small">{m.booking.selectHint}</p>
           {chosen.length > 0 && <div className="selection-bar">
             <span className="selection-bar__count"><Check size={15} />{m.booking.selected(chosen.length)}</span>
             <button type="button" className="clear-selection" onClick={() => setServiceIds([])}><Close size={14} />{m.booking.clearSelection}</button>
           </div>}
-          {filteredServices.length === 0 ? <p className="muted">{m.booking.notFound}</p> : filteredServices.map((s) => <button key={s.id} disabled={servicesUnavailable} aria-pressed={serviceIds.includes(s.id)} className={`card pick ${serviceIds.includes(s.id) ? 'sel' : ''}`} onClick={() => toggleService(s.id)}>
+          {filteredServices.length === 0 ? <p className="muted">{m.booking.notFound}</p> : svcCategories.length > 1 ? <ServiceCategoryAccordion label={m.booking.categoriesLabel} groups={serviceGroups.map((group) => ({
+            label: group.label,
+            count: group.services.length,
+            content: <div className="service-category-options">{group.services.map((s) => <button key={s.id} disabled={servicesUnavailable} aria-pressed={serviceIds.includes(s.id)} className={`card pick ${serviceIds.includes(s.id) ? 'sel' : ''}`} onClick={() => toggleService(s.id)}>
+              <span><b>{s.name}</b><br /><span className="muted small">{s.category} · {duration(s.duration_minutes)}</span></span><b>{money(s.price_cents / 100, b.currency)}</b></button>)}</div>,
+          }))} expanded={visibleExpandedServiceCategory} onToggle={(label) => setExpandedServiceCategory(visibleExpandedServiceCategory === label ? null : label)} /> : filteredServices.map((s) => <button key={s.id} disabled={servicesUnavailable} aria-pressed={serviceIds.includes(s.id)} className={`card pick ${serviceIds.includes(s.id) ? 'sel' : ''}`} onClick={() => toggleService(s.id)}>
             <span><b>{s.name}</b><br /><span className="muted small">{s.category} · {duration(s.duration_minutes)}</span></span><b>{money(s.price_cents / 100, b.currency)}</b></button>)}
         </>}
       </>)}
