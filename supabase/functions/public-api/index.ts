@@ -104,19 +104,18 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
         if (i < chain.length - 1) offsetMs += bufferMs;
       }
 
-      // Cache get_slots lookups per service/day.
-      const slotCache = new Map<string, Map<string, boolean>>();
-      const getSlotMap = async (serviceId: string, serviceDay: string) => {
-        const key = `${serviceId}:${serviceDay}`;
-        const cached = slotCache.get(key);
-        if (cached) return cached;
-        const { data, error } = await admin.rpc('get_slots', { p_slug: slug, p_service: serviceId, p_day: serviceDay });
+      // Cache exact-time availability checks per service/start.
+      const freeCache = new Map<string, boolean>();
+      const isSlotFree = async (serviceId: string, segStart: string) => {
+        const key = `${serviceId}:${segStart}`;
+        const cached = freeCache.get(key);
+        if (cached !== undefined) return cached;
+        const { data, error } = await admin.rpc('public_is_slot_free', { p_slug: slug, p_service: serviceId, p_start: segStart });
         if (error) throw error;
-        const map = new Map<string, boolean>(((data ?? []) as { slot: string; free: boolean }[]).map((r) => [r.slot, r.free === true]));
-        slotCache.set(key, map);
-        return map;
+        const free = data === true;
+        freeCache.set(key, free);
+        return free;
       };
-      const dayFor = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tenant.timezone || 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 
       const result = [] as { slot: string; free: boolean }[];
       for (const row of slots) {
@@ -125,9 +124,7 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
         let ok = true;
         for (let i = 1; i < chain.length; i++) {
           const segStart = new Date(startMs + offsets[i]).toISOString();
-          const segDay = dayFor(segStart);
-          const map = await getSlotMap(chain[i].id, segDay);
-          if (map.get(segStart) !== true) { ok = false; break; }
+          if (!await isSlotFree(chain[i].id, segStart)) { ok = false; break; }
         }
         result.push({ slot: row.slot, free: ok });
       }
