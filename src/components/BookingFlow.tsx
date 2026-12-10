@@ -185,13 +185,14 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         <DateField id="other-date" label={m.booking.otherDate} value={day} min={today} onChange={(next) => { setDay(next); setSlot(null); }} />
         {slotsQ.isPending ? <p className="muted">{m.booking.loadSlots}</p> : slotsQ.isError ? <p className="err">{m.booking.slotsError} <button className="link" onClick={() => slotsQ.refetch()}>{m.common.retry}</button></p>
           : slotsQ.data.length === 0 ? <p className="muted">{m.booking.noSlots}</p>
-          : !slotsQ.data.some((s) => s.free) ? <><p className="muted">{m.booking.noFree}</p>{serviceIds.length > 1
-              ? <p className="muted small">{locale === 'kk' ? 'Бұл уақытта толық визитке бос терезе жоқ. Басқа күнді таңдаңыз немесе бір қызметке күту тізіміне жазыңыз.' : 'На это время нет свободного окна для всего визита. Выберите другой день или оставьте заявку в лист ожидания по одной услуге.'}</p>
-              : <WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} />}</>
+          : !slotsQ.data.some((s) => s.free) ? (serviceIds.length > 1
+              ? <p className="muted">{locale === 'kk' ? 'Бұл күні толық визитке бос терезе жоқ. Басқа күн таңдаңыз немесе қызмет санын азайтыңыз.' : 'На эту дату нет свободного окна для всего визита. Выберите другой день или уменьшите количество услуг.'}</p>
+              : <><p className="muted">{m.booking.noFree}</p><WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} /></>)
           : <><div className="chips">{slotsQ.data.map((s) => <button key={s.slot} disabled={!s.free} aria-pressed={slot === s.slot}
               className={`chip ${slot === s.slot ? 'sel' : ''}`} onClick={() => setSlot(s.slot)}>{fmt(s.slot, 'HH:mm')}</button>)}</div>
-            {serviceIds.length > 1 && <p className="muted small">{locale === 'kk' ? 'Уақыт толық визитке сәйкестігі тексеріліп көрсетілді.' : 'Время показано с учётом доступности всего визита.'}</p>}</>}
-        <p className="muted small">{m.booking.chooseFree}</p>
+            <p className="muted small">{serviceIds.length > 1
+              ? (locale === 'kk' ? 'Уақыт толық визитке сәйкестігі тексеріліп көрсетілді.' : 'Время показано с учётом доступности всего визита.')
+              : m.booking.chooseFree}</p></>}
         {plan.length > 0 && <div className="card col">
           <span className="muted small">{m.booking.visitPlan}</span>
           {plan.map((p, i) => <div className="kv" key={`${p.service.id}-${i}`}><span>{p.service.name}</span><b>{fmt(p.start, "d MMMM 'в' HH:mm")} — {fmt(p.end, 'HH:mm')}</b></div>)}
