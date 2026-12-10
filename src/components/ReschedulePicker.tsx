@@ -29,7 +29,7 @@ export function ReschedulePicker({ b, token, bookingId, serviceId, serviceName, 
   const fmt = (iso: string, pattern: string) => formatInTimeZone(new Date(iso), b.timezone, pattern, { locale: clientDateLocale(locale) });
 
   return (
-    <div className="card col">
+    <div className="card col booking-reschedule">
       <b>{m.reschedule.title}</b>
       <span className="muted small">{serviceName} · {m.reschedule.current}: {fmt(currentStart, "d MMMM 'в' HH:mm")}</span>
       {rescheduleHours > 0 && <p className="muted small">{m.reschedule.hint(rescheduleHours)}</p>}

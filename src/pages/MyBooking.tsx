@@ -122,7 +122,7 @@ export function MyBooking() {
   const showBookings = tokens.length > 0 || bookings.length > 0;
 
   return (
-    <section className="page">
+    <section className="page my-booking-page">
       <h2>{m.my.title}</h2>
       <div className="tabs2" role="tablist" aria-label={m.my.title}>
         <button role="tab" aria-selected={tab === 'bookings'} onClick={() => setTab('bookings')}>{m.my.tabs.bookings}</button>
@@ -232,25 +232,30 @@ function BookingCard({ b, d, readyAt, m, index, total, showVisitNotifications, a
   };
 
   return (
-    <div className="card status">
-      {total > 1 && <span className="muted small">{m.my.visit} {index} / {total}</span>}
-      <span className="okc"><Check size={18} /></span>
-      <span className="muted small">{b.short_name}</span>
-      <h3 style={{ margin: 0 }}>{(m.my.status as Record<string, string>)[d.status] ?? d.status}</h3>
-      <b>{f(d.starts_at, "d MMMM 'в' HH:mm")}</b>
-      <h2 style={{ fontSize: 22, marginTop: 20 }}>{d.service_name}</h2>
-      <div className="kv"><span className="muted">{m.my.cost}</span><b>{money(d.price_cents / 100, b.currency)}</b></div>
-      <div className="kv"><span className="muted">{isAuto ? m.my.readyAuto : m.my.readyOther}</span><b>{f(isAuto ? readyAt : d.ends_at, "d MMMM 'в' HH:mm")}</b></div>
+    <div className="card status booking-card">
+      <div className="booking-card__eyebrow">
+        <div className="booking-card__identity">
+          {total > 1 && <span className="booking-card__sequence">{m.my.visit} {index} / {total}</span>}
+          <span className="booking-card__business">{b.short_name}</span>
+        </div>
+        <span className="booking-card__state"><Check size={15} aria-hidden="true" />{(m.my.status as Record<string, string>)[d.status] ?? d.status}</span>
+      </div>
+      <div className="booking-card__schedule"><Calendar size={16} aria-hidden="true" /><time>{f(d.starts_at, "d MMMM 'в' HH:mm")}</time></div>
+      <h3 className="booking-card__service">{d.service_name}</h3>
+      <div className="booking-card__facts">
+        <div className="booking-card__fact"><span className="muted">{m.my.cost}</span><b>{money(d.price_cents / 100, b.currency)}</b></div>
+        <div className="booking-card__fact"><span className="muted">{isAuto ? m.my.readyAuto : m.my.readyOther}</span><b>{f(isAuto ? readyAt : d.ends_at, "d MMMM 'в' HH:mm")}</b></div>
+      </div>
       {isAuto || (d.car && d.car !== 'Без пожеланий') ? <p><b>{d.car}</b></p> : null}
-      <p className="muted">{b.address}</p>
+      <p className="muted booking-card__address">{b.address}</p>
 
       {!archived && showVisitNotifications && b.client_telegram_enabled && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
         && <CustomerTelegramOptIn slug={b.slug} token={d.token} />}
-      <a className="card contact" href={telHref(b.phone)}>
+      <a className="card contact booking-card__contact" href={telHref(b.phone)}>
         <span className="ico accent" style={{ width: 52, height: 52 }}><Phone /></span>
         <span><b>{m.my.contact}</b><br /><span className="muted small">{b.phone}</span></span>
       </a>
-      <div className="acts">
+      <div className="acts booking-card__quick-actions">
         <button className="act" onClick={() => void copy()}><span className="ico"><Copy size={16} /></span>{m.my.link}</button>
         <button className="act" disabled={d.status === 'cancelled'} onClick={download}><span className="ico"><Calendar size={16} /></span>{m.my.calendar}</button>
         {!archived && showVisitNotifications && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()

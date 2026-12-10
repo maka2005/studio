@@ -318,3 +318,54 @@ body:has(.admin-main){padding-bottom:24px}
 .clear-selection:active{transform:translateY(1px)}
 @media(max-width:420px){.selection-bar{flex-wrap:wrap}.clear-selection{flex:1 1 auto}}
 
+/* ===== Моя запись: компактные карточки и безопасное место для нижней навигации ===== */
+.my-booking-page{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+.booking-card.status{gap:12px;padding:20px;background:radial-gradient(ellipse at 100% 100%,rgba(70,144,255,.2),transparent 48%),var(--card)}
+.booking-card__eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.booking-card__identity{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.booking-card__sequence{padding:5px 9px;border:1px solid rgba(70,144,255,.28);border-radius:999px;background:rgba(70,144,255,.1);color:#b9d4ff;font-size:12px;font-weight:700;white-space:nowrap}
+.booking-card__business{color:var(--muted);font-size:13px;font-weight:600}
+.booking-card__state{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 10px;border:1px solid rgba(70,144,255,.28);border-radius:999px;background:rgba(70,144,255,.1);color:#c4dcff;font-size:12px;font-weight:700}
+.booking-card__schedule{display:flex;align-items:center;gap:8px;color:#d9e2f0;font-size:14px;font-weight:650}
+.booking-card__schedule svg{flex:none;color:var(--accent)}
+.booking-card__service{margin:2px 0 0!important;font-size:21px;line-height:1.25}
+.booking-card__facts{display:grid;gap:2px;margin:2px 0;padding:8px 12px;border:1px solid rgba(255,255,255,.06);border-radius:16px;background:rgba(255,255,255,.025)}
+.booking-card__fact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);align-items:start;gap:12px;padding:7px 0}
+.booking-card__fact+ .booking-card__fact{border-top:1px solid rgba(255,255,255,.06)}
+.booking-card__fact>span{font-size:13px;line-height:1.4}
+.booking-card__fact>b{text-align:right;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.booking-card__address{margin:0!important;font-size:13px;line-height:1.45}
+.booking-card__contact{min-height:64px;margin:2px 0 0!important;padding:10px 13px!important;border-radius:17px!important;background:rgba(7,8,10,.45)!important}
+.booking-card__contact .ico{width:42px!important;height:42px!important}
+.booking-card__contact b{font-size:14px}
+.booking-card__quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.booking-card__quick-actions .act{min-width:0;min-height:72px;justify-content:center;gap:5px;padding:9px 4px;border-radius:16px;font-size:12px;overflow-wrap:anywhere}
+.booking-card__quick-actions .act .ico{width:32px;height:32px}
+.booking-card .booking-action{min-height:50px;margin-top:0;padding:12px 14px;border-radius:16px;font-size:15px}
+.booking-reschedule{gap:10px;margin:8px 0 4px;padding:15px!important;border-radius:18px!important;background:#0b0c0f!important}
+.booking-reschedule>.row{gap:8px}
+.booking-reschedule>.row>.btn{min-height:46px;margin:0;padding:12px 10px;font-size:14px}
+@media(max-width:480px){
+  .my-booking-page{padding:14px 14px calc(138px + env(safe-area-inset-bottom))}
+  .my-booking-page>h2{margin-bottom:12px;font-size:23px}
+  .my-booking-page>.tabs2{gap:6px;margin-bottom:12px}
+  .my-booking-page>.tabs2 button{min-height:42px;padding:9px 13px;font-size:14px}
+  .booking-card.status{gap:10px;padding:15px;border-radius:21px}
+  .booking-card__eyebrow{align-items:flex-start}
+  .booking-card__state{padding:5px 8px;font-size:11px}
+  .booking-card__schedule{font-size:13px}
+  .booking-card__service{font-size:19px}
+  .booking-card__facts{padding:6px 10px}
+  .booking-card__fact{grid-template-columns:minmax(0,1fr) minmax(0,48%);gap:8px;padding:6px 0}
+  .booking-card__fact>span,.booking-card__fact>b{font-size:13px}
+  .booking-card__contact{min-height:58px;padding:9px 11px!important}
+  .booking-card__contact .ico{width:38px!important;height:38px!important}
+  .booking-card__quick-actions{gap:7px}
+  .booking-card__quick-actions .act{min-height:64px;padding:7px 3px;border-radius:14px;font-size:11px}
+  .booking-card .booking-action{min-height:48px;font-size:14px}
+  .booking-reschedule .days{gap:4px}
+  .booking-reschedule .day{padding:9px 0;border-radius:15px;font-size:12px}
+  .booking-reschedule>.row{flex-direction:column}
+  .booking-reschedule>.row>.btn{width:100%}
+}
+
