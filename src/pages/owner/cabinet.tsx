@@ -109,6 +109,9 @@ function OnboardingChecklist({
 
   if (hidden) return null
   if (role !== 'owner' && role !== 'manager') return null
+  // Не показываем незаполненный чеклист, пока ещё загружается его состояние:
+  // иначе он мигает при каждом входе, даже если студия уже всё настроила.
+  if (services.isPending || telegram.isPending) return null
   const doneCount = items.filter((i) => i.done).length
   if (doneCount === items.length) return null
 
