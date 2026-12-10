@@ -412,7 +412,7 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
       const search=str(body.search,80).replace(/[,()\\]/g,' ').trim();
       let query=admin.from('platform_business_leads').select('*',{count:'exact'}).order('created_at',{ascending:false}).range(offset,offset+limit-1);
       if(['new','demo','talk','invoice','paid','active','churned','contacted','converted','closed'].includes(status))query=query.eq('status',status);
-      if(search)query=query.or(`business_name.ilike.%${search}%,name.ilike.%${search}%,owner_name.ilike.%${search}%,owner_email.ilike.%${search}%,phone.ilike.%${search}%`);
+      if(search)query=query.or(`business_name.ilike.%${search}%,owner_name.ilike.%${search}%,owner_email.ilike.%${search}%,phone.ilike.%${search}%`);
       const {data,error,count}=await query;if(error)throw error;
       return json({data:{rows:data??[],count:count??0,limit,offset}});
     }
