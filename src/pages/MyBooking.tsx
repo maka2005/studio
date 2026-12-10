@@ -77,6 +77,16 @@ export function MyBooking() {
   const archiveBookings = useMemo(() => bookings.filter((row) => !isActiveBooking(row)), [bookings]);
   const activeFlags = useMemo(() => visitFlags(activeBookings), [activeBookings]);
   const archiveFlags = useMemo(() => visitFlags(archiveBookings), [archiveBookings]);
+  // Все услуги одного визита имеют общий token. Готовность автомобиля —
+  // окончание последней услуги визита, а не первой записи в списке.
+  const visitReadyAt = useMemo(() => {
+    const ends = new Map<string, string>();
+    for (const row of bookings) {
+      const current = ends.get(row.token);
+      if (!current || Date.parse(row.ends_at) > Date.parse(current)) ends.set(row.token, row.ends_at);
+    }
+    return ends;
+  }, [bookings]);
 
   const waitlistTokens = allWaitlistTokens(b.slug);
   const waitlistQ = useQuery({
@@ -126,7 +136,7 @@ export function MyBooking() {
         if (bookingsQ.isError) return <p className="err">{m.my.loadError} <button className="link" onClick={() => void bookingsQ.refetch()}>{m.common.retry}</button></p>;
         if (!activeBookings.length) return <><p className="muted">{m.my.empty}</p><button className="btn" onClick={() => openBooking()}>{m.my.chooseService}</button></>;
         return activeBookings.map((row, index) => (
-          <BookingCard key={row.id} b={b} d={row} m={m} index={activeFlags[index]!.index} total={activeFlags[index]!.total}
+          <BookingCard key={row.id} b={b} d={row} readyAt={visitReadyAt.get(row.token) ?? row.ends_at} m={m} index={activeFlags[index]!.index} total={activeFlags[index]!.total}
             visitActions={activeFlags[index]!.first} archived={false}
             openBooking={openBooking}
             confirming={confirmId === row.id} rescheduling={rescheduleId === row.id}
@@ -141,7 +151,7 @@ export function MyBooking() {
         if (bookingsQ.isError) return <p className="err">{m.my.loadError} <button className="link" onClick={() => void bookingsQ.refetch()}>{m.common.retry}</button></p>;
         if (!archiveBookings.length) return <p className="muted">{m.my.archiveEmpty}</p>;
         return archiveBookings.map((row, index) => (
-          <BookingCard key={row.id} b={b} d={row} m={m} index={archiveFlags[index]!.index} total={archiveFlags[index]!.total}
+          <BookingCard key={row.id} b={b} d={row} readyAt={visitReadyAt.get(row.token) ?? row.ends_at} m={m} index={archiveFlags[index]!.index} total={archiveFlags[index]!.total}
             visitActions={archiveFlags[index]!.first} archived
             openBooking={openBooking}
             confirming={false} rescheduling={false}
@@ -169,8 +179,8 @@ export function MyBooking() {
   );
 }
 
-function BookingCard({ b, d, m, index, total, visitActions, archived = false, openBooking, confirming, rescheduling, onConfirm, onReschedule, onChanged }: {
-  b: Business; d: BookingRow; m: ClientMessages; index: number; total: number; visitActions: boolean; archived?: boolean;
+function BookingCard({ b, d, readyAt, m, index, total, visitActions, archived = false, openBooking, confirming, rescheduling, onConfirm, onReschedule, onChanged }: {
+  b: Business; d: BookingRow; readyAt: string; m: ClientMessages; index: number; total: number; visitActions: boolean; archived?: boolean;
   openBooking: (service?: string) => void; confirming: boolean; rescheduling: boolean;
   onConfirm: (id: string | null) => void; onReschedule: (id: string | null) => void; onChanged: () => void;
 }) {
@@ -219,11 +229,11 @@ function BookingCard({ b, d, m, index, total, visitActions, archived = false, op
       <b>{f(d.starts_at, "d MMMM 'в' HH:mm")}</b>
       <h2 style={{ fontSize: 22, marginTop: 20 }}>{d.service_name}</h2>
       <div className="kv"><span className="muted">{m.my.cost}</span><b>{money(d.price_cents / 100, b.currency)}</b></div>
-      <div className="kv"><span className="muted">{isAuto ? m.my.readyAuto : m.my.readyOther}</span><b>{f(d.ends_at, "d MMMM 'в' HH:mm")}</b></div>
+      <div className="kv"><span className="muted">{isAuto ? m.my.readyAuto : m.my.readyOther}</span><b>{f(isAuto ? readyAt : d.ends_at, "d MMMM 'в' HH:mm")}</b></div>
       {isAuto || (d.car && d.car !== 'Без пожеланий') ? <p><b>{d.car}</b></p> : null}
       <p className="muted">{b.address}</p>
 
-      {!archived && b.client_telegram_enabled && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
+      {!archived && visitActions && b.client_telegram_enabled && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
         && <CustomerTelegramOptIn slug={b.slug} token={d.token} />}
       <a className="card contact" href={telHref(b.phone)}>
         <span className="ico accent" style={{ width: 52, height: 52 }}><Phone /></span>
@@ -232,10 +242,10 @@ function BookingCard({ b, d, m, index, total, visitActions, archived = false, op
       <div className="acts">
         <button className="act" onClick={() => void copy()}><span className="ico"><Copy size={16} /></span>{m.my.link}</button>
         <button className="act" disabled={d.status === 'cancelled'} onClick={download}><span className="ico"><Calendar size={16} /></span>{m.my.calendar}</button>
-        {!archived && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
+        {!archived && visitActions && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
           && <PushOptIn token={d.token} kind="booking" compact onNotice={setNote} />}
       </div>
-      {!archived && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
+      {!archived && visitActions && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
         && <p className="muted small">{m.push.beta}</p>}
       {note && <p className="note" role="status">{note}</p>}
 
