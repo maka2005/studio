@@ -56,14 +56,30 @@ Deno.serve(withEdgeObservability('booking-create', async (req) => {
   const { data: allowed, error: limitError } = await admin.rpc('consume_booking_rate', {
     p_slug: slug, p_phone: phone, p_key: key, p_ip: ip,
   });
+  const alert = (message: string, details: Record<string, unknown>) => {
+    const secret = Deno.env.get('PLATFORM_PROXY_SECRET') || Deno.env.get('CRON_SECRET') || '';
+    if (secret.length < 16) return;
+    fetch(`${Deno.env.get('SUPABASE_URL') ?? ''}/functions/v1/ops-alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-alert-secret': secret },
+      body: JSON.stringify({ source: 'booking-create', level: 'error', message, details }),
+      signal: AbortSignal.timeout(4000),
+    }).catch(() => undefined);
+  };
+
   if (limitError) {
-    console.error('booking rate check failed:', limitError.message);
+    console.error(JSON.stringify({ level: 'error', event: 'booking_rate_check_failed', slug, error: limitError.message }));
+    alert('Booking rate check failed', { slug, error: limitError.message });
     return json({ error: 'booking_unavailable' }, 503);
   }
   if (!allowed) return json({ error: 'rate_limited' }, 429);
 
   const { data: bookingOpen, error: openError } = await admin.rpc('tenant_booking_open', { p_slug: slug });
-  if (openError) { console.error('subscription check failed:', openError.message); return json({ error: 'booking_unavailable' }, 503); }
+  if (openError) {
+    console.error(JSON.stringify({ level: 'error', event: 'booking_open_check_failed', slug, error: openError.message }));
+    alert('Booking availability check failed', { slug, error: openError.message });
+    return json({ error: 'booking_unavailable' }, 503);
+  }
   if (bookingOpen !== true) return json({ error: 'booking_closed' }, 403);
 
   const createArgs = {
@@ -77,13 +93,19 @@ Deno.serve(withEdgeObservability('booking-create', async (req) => {
     const message = error.message ?? '';
     const known = ['tenant_not_found', 'service_not_found', 'past_start', 'slot_taken', 'invalid_slot', 'bad_name', 'bad_phone', 'bad_car', 'consent_required', 'promo_invalid', 'booking_closed', 'plan_limit_bookings_per_month'];
     const code = known.find((item) => message.includes(item));
-    if (code) return json({ error: code }, code === 'slot_taken' || code === 'invalid_slot' || code.startsWith('plan_limit_') ? 409 : code === 'booking_closed' ? 403 : 400);
-    console.error('booking create failed:', message);
+    if (code) {
+      const level = (code === 'slot_taken' || code === 'invalid_slot') ? 'warn' : (code === 'booking_closed' || code === 'plan_limit_bookings_per_month' ? 'info' : 'warn');
+      console[level === 'info' ? 'info' : 'warn'](JSON.stringify({ level, event: 'booking_create_rejected', code, slug, services: visitServices.length, start }));
+      if (code === 'slot_taken' || code === 'invalid_slot') console.warn(JSON.stringify({ level: 'warn', event: 'slot_conflict', code, slug, start, services: visitServices.length }));
+      return json({ error: code }, code === 'slot_taken' || code === 'invalid_slot' || code.startsWith('plan_limit_') ? 409 : code === 'booking_closed' ? 403 : 400);
+    }
+    console.error(JSON.stringify({ level: 'error', event: 'booking_create_failed', slug, error: message }));
+    alert('Booking create failed', { slug, error: message.slice(0, 300) });
     return json({ error: 'booking_unavailable' }, 503);
   }
   const rows = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
   const first = rows[0];
-  if (!first) return json({ error: 'booking_unavailable' }, 503);
+  if (!first) { console.error(JSON.stringify({ level:'error', event:'booking_create_empty_result', slug })); alert('Booking create returned empty result', { slug }); return json({ error: 'booking_unavailable' }, 503); }
   const ids = rows.map((row) => String(row.booking_id)).filter(Boolean);
   // Keep the raw client token on every queued job so Telegram buttons link to
   // the right booking. Best effort: notification failures never fail creation.

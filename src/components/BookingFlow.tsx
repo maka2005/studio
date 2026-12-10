@@ -107,7 +107,12 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
     onError: (e: Error) => {
       const code = Object.keys(m.errors).find((c) => e.message.includes(c));
       setMsg(code === 'bad_car' ? field.error : clientErrText(e, m.errors));
-      if (code) { setSlot(null); setStep(2); void slotsQ.refetch(); }
+      if (code === 'slot_taken' || code === 'invalid_slot' || code === 'past_start' || code === 'exclusion') {
+        setSlot(null);
+        setStep(2);
+        void slotsQ.refetch();
+      }
+      // other errors (network/unavailable/rate limit): stay on confirmation so user can retry
     },
   });
   const next = () => {
@@ -144,7 +149,11 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
   return (
     <Sheet title={m.booking.titles[step - 1]!} sub={m.booking.step(step)} onClose={onClose}>
       <div className="bars">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
-      {msg && <p role="alert" className="err">{msg}</p>}
+      {msg && <div role="alert" className="err" style={{display:'grid',gap:8}}>
+        <span>{msg}</span>
+        {step === 4 && <button type="button" className="link" onClick={() => { setMsg(null); mut.mutate(); }}>{m.common.retry}</button>}
+        {step === 2 && <button type="button" className="link" onClick={() => { setMsg(null); void slotsQ.refetch(); }}>{locale === 'kk' ? 'Слоттарды жаңарту' : 'Обновить слоты'}</button>}
+      </div>}
       {step > 1 && chosen.length > 0 && <div className="card col">
         <span className="muted small">{m.booking.selected(chosen.length)}</span>
         {chosen.map((item) => <div className="row between" key={item.id}><span>{item.name}</span><span>{money(item.price_cents / 100, b.currency)}</span></div>)}
