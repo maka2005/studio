@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { assetUrl, type Ctx } from '../lib/tenant';
@@ -16,10 +16,12 @@ export function Home() {
   const { b, openBooking } = useOutletContext<Ctx>(); const services = useServices(b);
   const { m, locale } = useClientMessages();
   const [reviewsShown, setReviewsShown] = useState(6);
+  const [reviewsInRange, setReviewsInRange] = useState(false);
+  const reviewsSectionRef = useRef<HTMLDivElement>(null);
   const [photo, setPhoto] = useState<number | null>(null);
   const [touchX, setTouchX] = useState<number | null>(null);
   const isAuto = isAutoBusiness(b.business_type);
-  const reviews = useQuery({ queryKey: ['public-reviews', b.slug], queryFn: () => owner.publicReviews(b.slug), staleTime: 5 * 60_000 });
+  const reviews = useQuery({ queryKey: ['public-reviews', b.slug], queryFn: () => owner.publicReviews(b.slug), staleTime: 5 * 60_000, enabled: reviewsInRange });
   const ranges = [...new Set(Object.values(b.hours).filter(Boolean).map((h) => `${h![0]}–${h![1]}`))];
   // «Маршрут» открывает 2ГИС: по ссылке владельца, а без неё по поиску адреса.
   const routeHref = b.route_url && /^https:\/\//.test(b.route_url) ? b.route_url : `https://2gis.ru/search/${encodeURIComponent(b.address)}`;
@@ -28,6 +30,21 @@ export function Home() {
   const closePhoto = () => setPhoto(null);
   const prevPhoto = () => setPhoto((i) => (i === null ? i : (i - 1 + gallery.length) % gallery.length));
   const nextPhoto = () => setPhoto((i) => (i === null ? i : (i + 1) % gallery.length));
+  useEffect(() => {
+    const node = reviewsSectionRef.current;
+    if (!node || !('IntersectionObserver' in window)) {
+      setReviewsInRange(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setReviewsInRange(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '600px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     if (photo === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -61,7 +78,7 @@ export function Home() {
           <div className="row"><a className="btn ghost inline" href={routeHref} target="_blank" rel="noreferrer">{m.home.route} <Arrow size={16} /></a>
             <a className="icon-btn big-btn" href={telHref(b.phone)} aria-label={m.home.contact}><Phone /></a></div></div></Reveal>
       <Reveal className="col-main"><div className="row between"><h2>{m.home.servicesTitle}</h2><Link className="muted" to={`/s/${b.slug}/services`}>{m.home.allServices} <ArrowRight size={16} /></Link></div><ServiceList limit={4} />
-        {(() => {
+        <div ref={reviewsSectionRef}>{(() => {
           const raw = reviews.data ?? [];
           const safe = raw
             .filter((r) => Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 5)
@@ -78,7 +95,7 @@ export function Home() {
             </article>)}</div>
             {canMore && <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => setReviewsShown((n) => n + 6)}>{locale === 'kk' ? 'Тағы көрсету' : 'Показать ещё'}</button>}
           </>;
-        })()}
+        })()}</div>
         {gallery.length > 0 && <><h2 style={{ marginTop: 24 }}>{m.home.galleryTitle}</h2>
           <div className="gallery">{gallery.map((g, i) => <figure key={g.image}>
             <button type="button" className="shot-btn" onClick={() => setPhoto(i)} aria-label={locale === 'kk' ? `Фотосуретті ашу: ${g.caption || i + 1}` : `Открыть фото: ${g.caption || i + 1}`}>

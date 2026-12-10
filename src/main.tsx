@@ -87,6 +87,13 @@ const PlatformAdmin = lazy(() => import('./pages/PlatformAdmin').then((m) => ({ 
 const ServiceStatus = lazy(() => import('./pages/ServiceStatus').then((m) => ({ default: m.ServiceStatus })));
 const Marketing = lazy(() => import('./marketing/App'));
 
+// The tenant home route needs Shell and Home together. Start fetching Home
+// while Shell and the public business configuration are loading to avoid a
+// second JS network round trip before the first screen can render.
+if (/^\/s\/[^/]+\/?$/.test(window.location.pathname)) {
+  void import('./pages/Home');
+}
+
 // Единые правила кэша: данные считаются свежими 30 секунд и живут 5 минут без активных подписчиков.
 // Это убирает лишние refetch при переключении вкладок, но оставляет проверку при явном запросе.
 const queryClient = new QueryClient({
