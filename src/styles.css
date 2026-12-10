@@ -369,3 +369,28 @@ body:has(.admin-main){padding-bottom:24px}
   .booking-reschedule>.row>.btn{width:100%}
 }
 
+
+.shot-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative;border-radius:var(--r);overflow:hidden}
+.shot-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shot-btn .shot{transition:transform .25s ease, filter .25s ease}
+.shot-btn:hover .shot,.shot-btn:focus-visible .shot{transform:scale(1.02);filter:brightness(1.04)}
+.shot-zoom{position:absolute;right:12px;bottom:12px;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#0009;color:#fff;font-size:16px;border:1px solid #ffffff22;backdrop-filter:blur(4px)}
+.lightbox{position:fixed;inset:0;z-index:1000;background:rgba(8,10,14,.92);display:flex;flex-direction:column;padding:16px;gap:12px}
+.lightbox-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}
+.lightbox-count{font-size:14px;color:#d4d8df}
+.lightbox-close{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff10;color:#fff;font-size:20px;cursor:pointer}
+.lightbox-close:hover,.lightbox-nav:hover{background:#ffffff1c}
+.lightbox-body{flex:1;min-height:0;display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:12px}
+.lightbox-nav{width:56px;height:56px;border-radius:16px;border:1px solid #ffffff22;background:#ffffff10;color:#fff;font-size:34px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.lightbox-figure{margin:0;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.lightbox-img{max-width:100%;max-height:calc(100vh - 170px);width:auto;height:auto;object-fit:contain;border-radius:14px;background:#111}
+.lightbox-caption{color:#e3e6eb;font-size:14px;text-align:center;max-width:min(900px,100%);padding:0 8px}
+.lightbox-actions-mobile{display:none;gap:10px;justify-content:center}
+.lightbox-actions-mobile .btn{min-width:120px}
+@media (max-width:700px){
+  .lightbox{padding:10px}
+  .lightbox-body{grid-template-columns:1fr}
+  .lightbox-nav{display:none}
+  .lightbox-img{max-height:calc(100vh - 210px);border-radius:10px}
+  .lightbox-actions-mobile{display:flex}
+}
