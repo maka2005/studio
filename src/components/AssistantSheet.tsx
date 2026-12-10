@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { Sheet } from './Sheet';
 import { ArrowRight } from '../lib/icons';
 
-const OWNER_EXAMPLES = ['Что у меня завтра?', 'Сколько машин было на неделе?', 'Сколько денег получено?'];
+const OWNER_EXAMPLES = ['Сколько записей у меня завтра?', 'Какие услуги самые популярные?', 'Сколько получено за неделю?'];
 type Msg = { who: 'me' | 'ai'; text: string };
 
 export function AssistantSheet({ slug, onClose }: {

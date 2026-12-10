@@ -238,7 +238,7 @@ function BookingCard({ b, d, readyAt, m, index, total, showVisitNotifications, a
           {total > 1 && <span className="booking-card__sequence">{m.my.visit} {index} / {total}</span>}
           <span className="booking-card__business">{b.short_name}</span>
         </div>
-        <span className="booking-card__state"><Check size={15} aria-hidden="true" />{(m.my.status as Record<string, string>)[d.status] ?? d.status}</span>
+        <span className="booking-card__state"><Check size={15} aria-hidden="true" />{d.status === 'arrived' && !isAuto ? locale === 'kk' ? 'Клиент келді' : 'Клиент пришёл' : (m.my.status as Record<string, string>)[d.status] ?? d.status}</span>
       </div>
       <div className="booking-card__schedule"><Calendar size={16} aria-hidden="true" /><time>{f(d.starts_at, "d MMMM 'в' HH:mm")}</time></div>
       <h3 className="booking-card__service">{d.service_name}</h3>
@@ -246,7 +246,7 @@ function BookingCard({ b, d, readyAt, m, index, total, showVisitNotifications, a
         <div className="booking-card__fact"><span className="muted">{m.my.cost}</span><b>{money(d.price_cents / 100, b.currency)}</b></div>
         <div className="booking-card__fact"><span className="muted">{isAuto ? m.my.readyAuto : m.my.readyOther}</span><b>{f(isAuto ? readyAt : d.ends_at, "d MMMM 'в' HH:mm")}</b></div>
       </div>
-      {isAuto || (d.car && d.car !== 'Без пожеланий') ? <p><b>{d.car}</b></p> : null}
+      {isAuto ? <p><b>{d.car}</b></p> : d.car && d.car !== 'Без пожеланий' ? <p className="muted">Пожелания: {d.car}</p> : null}
       <p className="muted booking-card__address">{b.address}</p>
 
       {!archived && showVisitNotifications && b.client_telegram_enabled && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()

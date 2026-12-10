@@ -5,8 +5,11 @@ import { money } from '../../lib/format'
 import type { Business } from '../../lib/tenant'
 import { MoreMenu } from './shared';
 import { auditAction, auditDetail, auditEntity, downloadCsv, fmtT, today } from './shared.logic';
+import { businessTerms, extraField, isAutoBusiness } from '../../lib/businessTypes';
 
 export function Reports({ b }: { b: Business }) {
+  const terms = businessTerms(b.business_type);
+  const additionalField = extraField(b.business_type);
   const to = today(b); const from = new Date(Date.parse(`${to}T12:00:00Z`) - 29 * 864e5).toISOString().slice(0, 10);
   const stats = useQuery({ queryKey: ['owner','source-stats',b.slug,from,to], queryFn: () => owner.sourceStats(b.slug,from,to) });
   const kpis = useQuery({ queryKey: ['owner','report-stats',b.slug,from,to], queryFn: () => owner.stats(b.slug,from,to) });
@@ -21,18 +24,18 @@ export function Reports({ b }: { b: Business }) {
   const returningRate=repeat.data?.unique_clients?Math.round(repeat.data.returning_clients/repeat.data.unique_clients*100):0;
   const reportReady=!bookings.isPending&&!kpis.isPending&&!repeat.isPending&&!bookings.isError&&!kpis.isError&&!repeat.isError;
   const exportReport = () => {
-    const rows: unknown[][] = [['Раздел','Показатель','Значение'],['Период','С',''],['Период','По',''],['Общее','Получено',kpis.data?.received_cents ? kpis.data.received_cents/100 : 0],['Общее','Записей',kpis.data?.booked ?? 0],['Общее','Визитов',kpis.data?.visits ?? 0],['Общее','Загрузка постов',`${occupancy}%`],['Клиенты','Средний чек',repeat.data?.average_check_cents ? repeat.data.average_check_cents/100 : 0],['Клиенты','Всего клиентов',repeat.data?.unique_clients ?? 0],['Клиенты','Вернувшиеся клиенты',repeat.data?.returning_clients ?? 0],['Клиенты','Повторные визиты',repeat.data?.returning_visits ?? 0],[],['Популярные услуги','Услуга','Записи','Визиты','Получено']];
+    const rows: unknown[][] = [['Раздел','Показатель','Значение'],['Период','С',''],['Период','По',''],['Общее','Получено',kpis.data?.received_cents ? kpis.data.received_cents/100 : 0],['Общее','Записей',kpis.data?.booked ?? 0],['Общее','Визитов',kpis.data?.visits ?? 0],[`Общее`,`Загрузка ${terms.resourceGenitive}`,`${occupancy}%`],['Клиенты','Средний чек',repeat.data?.average_check_cents ? repeat.data.average_check_cents/100 : 0],['Клиенты','Всего клиентов',repeat.data?.unique_clients ?? 0],['Клиенты','Вернувшиеся клиенты',repeat.data?.returning_clients ?? 0],['Клиенты','Повторные визиты',repeat.data?.returning_visits ?? 0],[],['Популярные услуги','Услуга','Записи','Визиты','Получено']];
     rows[1]![2]=from; rows[2]![2]=to;
     popularServices.forEach((s)=>rows.push(['Популярные услуги',s.name,s.bookings,s.done,s.received/100]));
     downloadCsv(`report-${b.slug}-${from}-${to}.csv`,rows);
   };
   const exportBookings = () => downloadCsv(`bookings-${b.slug}-${from}-${to}.csv`,[
-    ['Дата и время','Услуга','Клиент','Телефон','Автомобиль','Мастер / пост','Статус','Стоимость','Получено'],
-    ...(bookings.data??[]).map(x=>[fmtT(b,x.starts_at,'yyyy-MM-dd HH:mm'),x.service_name,x.customer_name,x.customer_phone,x.car,x.resource_name,({booked:'Записан',arrived:'Прибыл',done:'Завершён',cancelled:'Отменён'} as Record<string,string>)[x.status]??x.status,x.price_cents/100,x.paid_cents/100])
+    ['Дата и время','Услуга','Клиент','Телефон',additionalField.label,terms.resource === 'пост' ? 'Рабочий пост' : terms.resource === 'мастер' ? 'Мастер' : 'Специалист','Статус','Стоимость','Получено'],
+    ...(bookings.data??[]).map(x=>[fmtT(b,x.starts_at,'yyyy-MM-dd HH:mm'),x.service_name,x.customer_name,x.customer_phone,x.car===additionalField.empty?'':x.car,x.resource_name,({booked:'Записан',arrived:'Прибыл',done:'Завершён',cancelled:'Отменён'} as Record<string,string>)[x.status]??x.status,x.price_cents/100,x.paid_cents/100])
   ]);
   return <div className="col"><div className="admin-subheading"><div><h2>Итоги за последние 30 дней</h2><p className="muted small">Оплаты, записи, занятость расписания и услуги, которые выбирают чаще.</p></div><div className="row wrap"><button className="btn ghost mini" disabled={!reportReady} onClick={exportReport}>Скачать сводку</button><button className="btn ghost mini" disabled={bookings.isPending||bookings.isError} onClick={exportBookings}>Скачать список записей</button></div></div>
-    {kpis.data&&<div className="stats admin-stats"><div className="card admin-stat"><span className="muted small">Получено</span><b>{money(kpis.data.received_cents/100,b.currency)}</b></div><div className="card admin-stat"><span className="muted small">Записей</span><b>{kpis.data.booked}</b></div><div className="card admin-stat"><span className="muted small">Визитов</span><b>{kpis.data.visits}</b></div><div className="card admin-stat"><span className="muted small">Загрузка постов</span><b>{bookings.isPending||resources.isPending?'…':`${occupancy}%`}</b></div></div>}
-    <p className="muted small">Занятость показывает, какую часть рабочего времени мастера были записаны клиенты.</p>
+    {kpis.data&&<div className="stats admin-stats"><div className="card admin-stat"><span className="muted small">Получено</span><b>{money(kpis.data.received_cents/100,b.currency)}</b></div><div className="card admin-stat"><span className="muted small">Записей</span><b>{kpis.data.booked}</b></div><div className="card admin-stat"><span className="muted small">Визитов</span><b>{kpis.data.visits}</b></div><div className="card admin-stat"><span className="muted small">Загрузка {terms.resourceGenitive}</span><b>{bookings.isPending||resources.isPending?'…':`${occupancy}%`}</b></div></div>}
+    <p className="muted small">Занятость показывает, какая часть рабочего времени была занята записями.</p>
     <div className="admin-subheading"><div><h2>Популярные услуги</h2><p className="muted small">За последние 30 дней, по числу записей.</p></div></div>
     {bookings.isPending?<p className="muted">Собираем данные по услугам…</p>:bookings.isError?<p className="err">Не удалось загрузить список услуг. <button className="link" onClick={()=>void bookings.refetch()}>Попробовать снова</button></p>:popularServices.length===0?<p className="muted">Записей за этот период пока нет.</p>:<div className="admin-report-services"><div className="admin-report-service-head"><span>Услуга</span><span>Записи</span><span>Визиты</span><span>Оплачено</span></div>{popularServices.map((s,i)=><div className="admin-report-service" key={s.id}><span className="admin-report-service-name"><i>{i+1}</i><b>{s.name}</b></span><span>{s.bookings}</span><span>{s.done}</span><b>{money(s.received/100,b.currency)}</b></div>)}</div>}
     <div className="admin-subheading"><div><h2>Средний чек и повторные визиты</h2><p className="muted small">По завершённым визитам за последние 30 дней.</p></div></div>
@@ -44,6 +47,7 @@ export function Reports({ b }: { b: Business }) {
 }
 
 export function WaitlistAdmin({ b }: { b: Business }) {
+  const autoBusiness = isAutoBusiness(b.business_type);
   const qc = useQueryClient();
   const q = useInfiniteQuery({
     queryKey: ['owner','waitlist-page',b.slug],
@@ -54,7 +58,7 @@ export function WaitlistAdmin({ b }: { b: Business }) {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const setStatus = useMutation({ mutationFn: ({ id,status }: {id:string;status:'waiting'|'contacted'|'closed'}) => owner.waitlistStatus(id,status), onSuccess: () => void qc.invalidateQueries({ queryKey: ['owner','waitlist-page',b.slug] }) });
   return <div className="col"><div className="admin-subheading"><div><h2>Лист ожидания</h2><p className="muted small">Заявки клиентов на дни без свободных окон. О новых заявках придёт сообщение в Telegram.</p></div></div>
-    {q.isPending ? <p className="muted">Загрузка…</p> : q.isError ? <p className="err">Не удалось загрузить лист ожидания. <button className="link" onClick={() => void q.refetch()}>Повторить</button></p> : !items.length ? <p className="muted">Заявок пока нет.</p> : items.map((w) => <div className="card col" key={w.id}><div className="row between"><b>{w.customer_name} · {w.preferred_day}</b><span className="pill">{{waiting:'Ожидает',contacted:'Связались',closed:'Закрыта'}[w.status] ?? w.status}</span></div><span>{w.service_name} · {w.car}</span><a href={`tel:${w.customer_phone.replace(/[^\d+]/g, '')}`}>{w.customer_phone}</a><div className="row wrap"><button className="btn ghost mini" disabled={setStatus.isPending} onClick={() => setStatus.mutate({id:w.id,status:'contacted'})}>Связались</button><button className="btn ghost mini" disabled={setStatus.isPending} onClick={() => setStatus.mutate({id:w.id,status:'closed'})}>Закрыть заявку</button></div></div>)}
+    {q.isPending ? <p className="muted">Загрузка…</p> : q.isError ? <p className="err">Не удалось загрузить лист ожидания. <button className="link" onClick={() => void q.refetch()}>Повторить</button></p> : !items.length ? <p className="muted">Заявок пока нет.</p> : items.map((w) => <div className="card col" key={w.id}><div className="row between"><b>{w.customer_name} · {w.preferred_day}</b><span className="pill">{{waiting:'Ожидает',contacted:'Связались',closed:'Закрыта'}[w.status] ?? w.status}</span></div><span>{w.service_name}{autoBusiness && w.car ? ` · ${w.car}` : !autoBusiness && w.car && w.car !== 'Без пожеланий' ? ` · Пожелания: ${w.car}` : ''}</span><a href={`tel:${w.customer_phone.replace(/[^\d+]/g, '')}`}>{w.customer_phone}</a><div className="row wrap"><button className="btn ghost mini" disabled={setStatus.isPending} onClick={() => setStatus.mutate({id:w.id,status:'contacted'})}>Связались</button><button className="btn ghost mini" disabled={setStatus.isPending} onClick={() => setStatus.mutate({id:w.id,status:'closed'})}>Закрыть заявку</button></div></div>)}
     {q.hasNextPage && <div className="row"><button className="btn ghost mini" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>{q.isFetchingNextPage ? 'Загружаем…' : 'Показать ещё'}</button></div>}
     {setStatus.isError && <p className="err small">Не удалось обновить статус заявки.</p>}
   </div>;

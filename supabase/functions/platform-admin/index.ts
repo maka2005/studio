@@ -288,18 +288,19 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
       const { data: createdTenant } = await admin.from('tenants').select('config').eq('id', result.tenant_id).maybeSingle();
       const config = obj(createdTenant?.config);
       const resources = config.resources;
+      const defaultResourceName = typeCode === 'barbershop' ? 'Мастер 1' : 'Специалист 1';
       const nextConfig = {
         ...config,
         short_name: typeof config.short_name === 'string' && config.short_name !== 'Автосервис' ? config.short_name : 'Сервис',
         resources: Array.isArray(resources) && resources.length === 1 && resources[0] === 'Пост 1'
-          ? ['Специалист 1']
+          ? [defaultResourceName]
           : resources,
       };
       const { error: configError } = await admin.from('tenants').update({ config: nextConfig }).eq('id', result.tenant_id);
       if (configError) console.warn('non-auto config adapt failed:', redact(configError.message));
       const { error: resourceError } = await admin
         .from('resources')
-        .update({ name: 'Специалист 1' })
+        .update({ name: defaultResourceName })
         .eq('tenant_id', result.tenant_id)
         .eq('name', 'Пост 1');
       if (resourceError) console.warn('non-auto resource adapt failed:', redact(resourceError.message));

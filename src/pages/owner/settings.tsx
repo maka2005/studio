@@ -8,6 +8,7 @@ import { isFullPhone, maskPhone, PHONE_PLACEHOLDER } from '../../lib/phone'
 import { supabase } from '../../lib/supabase'
 import { prepareImage, removeByUrl, uploadImage } from '../../lib/media'
 import { assetUrl, type Business } from '../../lib/tenant'
+import { isAutoBusiness } from '../../lib/businessTypes'
 import { TenantImage } from '../../components/TenantImage'
 import { Err } from './shared';
 import { NotificationDelivery, NotificationTemplates } from './notifications'
@@ -587,7 +588,7 @@ export function Docs({ b }: { b: Business }) {
       <input id="lr" className="field" value={f.retention} onChange={set('retention')} />
       <label className="muted small" htmlFor="retention-days">Автообезличивание записей, дней</label>
       <input id="retention-days" className="field" type="number" min="1" max="36500" inputMode="numeric" placeholder="Не настроено" value={f.retention_days??''} onChange={setRetentionDays} />
-      <p className="muted small">Выберите срок, который соответствует вашей политике хранения. После него имя, телефон и автомобиль в завершённых или отменённых записях будут обезличены ежедневно. Пустое поле выключает автообезличивание.</p>
+      <p className="muted small">Выберите срок, который соответствует вашей политике хранения. После него имя, телефон{isAutoBusiness(b.business_type) ? ' и сведения об автомобиле' : ' и дополнительные сведения из записи'} в завершённых или отменённых записях будут обезличены ежедневно. Пустое поле выключает автообезличивание.</p>
       <button className="btn" disabled={m.isPending} onClick={save}>
         {m.isPending ? 'Сохраняем…' : 'Сохранить'}
       </button>

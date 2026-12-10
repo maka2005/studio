@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { isAutoBusiness } from './businessTypes';
+import { defaultResourceName, isAutoBusiness } from './businessTypes';
 import { supabase } from './supabase';
 const Card = z.object({ title: z.string(), text: z.string() });
 const defaultImage = '/servio-default.svg';
 const defaultCards = {
-  booking: { title: 'Запись на обслуживание', text: 'Выберите услугу и удобное время.' },
-  catalog: { title: 'Услуги студии', text: 'Посмотрите услуги и цены.' },
-  install: { title: 'Сохраните сайт студии', text: 'Добавьте его на экран телефона для быстрого доступа.' },
+  booking: { title: 'Запись онлайн', text: 'Выберите услугу и удобное время.' },
+  catalog: { title: 'Услуги и цены', text: 'Посмотрите услуги и выберите подходящую.' },
+  install: { title: 'Сайт всегда под рукой', text: 'Добавьте страницу на экран телефона для быстрого доступа.' },
 };
 export const Business = z.object({
   slug: z.string(), name: z.string(), short_name: z.string().default('Автосервис'), business_type: z.string().default('autoservice'), accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
@@ -40,7 +40,7 @@ export function normalizeBusiness(b: Business): Business {
   return {
     ...b,
     short_name: b.short_name === 'Автосервис' ? 'Сервис' : b.short_name,
-    resources: b.resources.length === 1 && b.resources[0] === 'Пост 1' ? ['Специалист 1'] : b.resources,
+    resources: b.resources.length === 1 && b.resources[0] === 'Пост 1' ? [defaultResourceName(b.business_type)] : b.resources,
   };
 }
 

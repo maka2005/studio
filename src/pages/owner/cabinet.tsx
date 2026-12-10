@@ -7,6 +7,7 @@ import { PLAN_FEATURE_LABELS } from '../../lib/planFeatures'
 import type { Business } from '../../lib/tenant'
 import { ExportButton } from './shared';
 import { TAB_GROUPS, TAB_LABELS, TABS, billingEventDetail, billingEventTitle } from './shared.logic';
+import { businessTerms } from '../../lib/businessTypes';
 // Тяжёлые разделы кабинета грузятся только при открытии вкладки.
 const Bookings = lazy(() => import('./bookings').then((m) => ({ default: m.Bookings })))
 const TeamAccess = lazy(() => import('./team').then((m) => ({ default: m.TeamAccess })))
@@ -270,6 +271,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
   const planUsage=useQuery({queryKey:['owner','plan-usage',b.slug],queryFn:()=>owner.planUsage(b.slug),enabled:access.data==='owner'||access.data==='manager',retry:false,refetchOnWindowFocus:true})
   const archiveStatus=useQuery({queryKey:['owner','archive-status',b.slug],queryFn:()=>owner.archiveStatus(b.slug),enabled:access.data==='owner',retry:false})
   const role=access.data
+  const tabLabel=(value:(typeof TABS)[number])=>value==='Команда и посты'?businessTerms(b.business_type).resourceTitle:TAB_LABELS[value]??value
   const roleTabs=(role==='staff'?['Записи','Поддержка']:role==='manager'?TABS.filter((t)=>!['Студия','Фото','Уведомления','Документы'].includes(t)):TABS) as readonly (typeof TABS)[number][]
   const visibleTabs=roleTabs.filter(t=>!(t==='Отзывы'&&planUsage.data?.features.reviews===false))
   const groupList=TAB_GROUPS.map(g=>({name:g.name,tabs:g.tabs.filter((t)=>visibleTabs.includes(t)) as (typeof TABS)[number][]})).filter(g=>g.tabs.length>0)
@@ -356,10 +358,10 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
       <div className="admin-layout">
         <div className="admin-mobile-navigation">
           <button className="admin-mobile-trigger" type="button" aria-expanded={mobileMenuOpen} aria-controls="owner-mobile-menu" onClick={()=>setMobileMenuOpen(open=>!open)}>
-            <span className="admin-mobile-trigger-icon" aria-hidden="true">☰</span><span><small>РАЗДЕЛ КАБИНЕТА</small><b>{TAB_LABELS[tab] ?? tab}</b></span><span className="admin-mobile-trigger-action">{mobileMenuOpen?'Свернуть':'Меню'}</span>
+            <span className="admin-mobile-trigger-icon" aria-hidden="true">☰</span><span><small>РАЗДЕЛ КАБИНЕТА</small><b>{tabLabel(tab)}</b></span><span className="admin-mobile-trigger-action">{mobileMenuOpen?'Свернуть':'Меню'}</span>
           </button>
           {mobileMenuOpen&&<nav className="admin-mobile-panel" id="owner-mobile-menu" aria-label="Разделы кабинета">
-            {groupList.map(g=><section className="admin-mobile-group" key={g.name}><h2>{g.name}</h2><div>{g.tabs.map(t=><button key={t} type="button" className={`admin-mobile-tab${tab===t?' is-current':''}`} aria-current={tab===t?'page':undefined} onMouseEnter={()=>prefetchTab(t)} onFocus={()=>prefetchTab(t)} onClick={()=>{setTab(t);setMobileMenuOpen(false)}}>{TAB_LABELS[t]??t}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}</button>)}</div></section>)}
+            {groupList.map(g=><section className="admin-mobile-group" key={g.name}><h2>{g.name}</h2><div>{g.tabs.map(t=><button key={t} type="button" className={`admin-mobile-tab${tab===t?' is-current':''}`} aria-current={tab===t?'page':undefined} onMouseEnter={()=>prefetchTab(t)} onFocus={()=>prefetchTab(t)} onClick={()=>{setTab(t);setMobileMenuOpen(false)}}>{tabLabel(t)}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}</button>)}</div></section>)}
           </nav>}
         </div>
         <nav className="admin-side" aria-label="Разделы кабинета">
@@ -396,7 +398,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
                         onFocus={() => prefetchTab(t)}
                         onClick={() => {setTab(t);if(t==='Центр уведомлений'){const ids=priceNotices.data?.filter(x=>!x.is_read).map(x=>x.id)??[];if(ids.length)void owner.markPriceChangesRead(b.slug,ids).then(()=>qc.invalidateQueries({queryKey:['owner','price-changes',b.slug]}));const eventIds=billingNoticeItems.filter(x=>!x.is_read).map(x=>x.id)??[];if(eventIds.length)void owner.markBillingNotificationsRead(b.slug,eventIds).then(()=>qc.invalidateQueries({queryKey:['owner','billing-notifications-page',b.slug]}))}}}
                       >
-                        {TAB_LABELS[t] ?? t}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}
+                        {tabLabel(t)}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}
                       </button>
                     ))}
                   </div>

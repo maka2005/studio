@@ -8,12 +8,13 @@ import { money, telHref } from '../../lib/format'
 import { isFullPhone, maskPhone, PHONE_PLACEHOLDER } from '../../lib/phone'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import type { Business } from '../../lib/tenant'
-import { isAutoBusiness } from '../../lib/businessTypes'
+import { businessTerms, isAutoBusiness, resourceTerm } from '../../lib/businessTypes'
 import { Sheet } from '../../components/Sheet'
 import { Err } from './shared';
 import { STATUS, fmtT, today, useAct } from './shared.logic';
 
 export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'manager'|'staff' }) {
+  const terms = businessTerms(b.business_type)
   const qc = useQueryClient()
   const [mode, setMode] = useState<'day' | 'week'>('day')
   const [day, setDay] = useState(today(b))
@@ -86,13 +87,13 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
           + Запись
         </button>
         <button className="btn ghost mini" onClick={() => setBlock(true)}>
-          Заблокировать пост
+          Заблокировать {isAutoBusiness(b.business_type) ? 'пост' : terms.resource}
         </button>
       </div>}
       <div className="admin-list-heading">
         <div><h2>Записи</h2><span className="muted small">{visible.length} из {list.data?.length ?? 0}</span></div>
         <div className="admin-filters">
-          <input className="field admin-search" aria-label="Поиск записей" placeholder="Клиент, телефон, авто…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="field admin-search" aria-label="Поиск записей" placeholder={isAutoBusiness(b.business_type) ? 'Клиент, телефон, авто…' : 'Клиент, телефон, услуга…'} value={search} onChange={(e) => setSearch(e.target.value)} />
           <select className="field admin-status-filter" aria-label="Фильтр по статусу" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">Все статусы</option>
             <option value="booked">Записаны</option>
@@ -100,7 +101,7 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
             <option value="done">Завершены</option>
             <option value="cancelled">Отменены</option>
           </select>
-          <select className="field admin-status-filter" aria-label="Фильтр по посту" value={resourceFilter} onChange={(e) => setResourceFilter(e.target.value)}><option value="all">Все посты</option>{resources.data?.map((r)=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
+          <select className="field admin-status-filter" aria-label={`Фильтр по ${resourceTerm(b.business_type)}`} value={resourceFilter} onChange={(e) => setResourceFilter(e.target.value)}><option value="all">Все {terms.resourcePlural}</option>{resources.data?.map((r)=><option key={r.id} value={r.id}>{r.name}</option>)}</select>
         </div>
       </div>
       {list.isPending ? (
@@ -129,7 +130,7 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
                 <button key={x.id} className={`card bk admin-booking status-${x.status}`} onClick={() => setSel(x)}>
                   <span className="row between"><b>{fmtT(b, x.starts_at, 'HH:mm')}</b><span className="pill">{STATUS[x.status] ?? x.status}</span></span>
                   <span>{x.service_name} · {x.resource_name}</span>
-                  <span className="muted small">{x.car} · {x.customer_name} · {x.customer_phone}</span>
+                  <span className="muted small">{isAutoBusiness(b.business_type) && x.car ? `${x.car} · ` : ''}{!isAutoBusiness(b.business_type) && x.car && x.car !== 'Без пожеланий' ? `Пожелания: ${x.car} · ` : ''}{x.customer_name} · {x.customer_phone}</span>
                   {role !== 'staff' && <span className="muted small">{money(x.price_cents / 100, b.currency)} · оплачено {money(x.paid_cents / 100, b.currency)}</span>}
                 </button>
               ))}
@@ -147,7 +148,7 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
               {x.service_name} · {x.resource_name}
             </span>
             {role !== 'staff' && <span className="muted small">
-              {x.car} · {x.customer_name} · {x.customer_phone}
+              {isAutoBusiness(b.business_type) && x.car ? `${x.car} · ` : ''}{!isAutoBusiness(b.business_type) && x.car && x.car !== 'Без пожеланий' ? `Пожелания: ${x.car} · ` : ''}{x.customer_name} · {x.customer_phone}
             </span>}
             <span className="muted small">
               {money(x.price_cents / 100, b.currency)} · оплачено{' '}
@@ -158,7 +159,7 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
       )}
       {sel && <Actions b={b} bk={sel} role={role??undefined} onClose={() => setSel(null)} onDone={refresh} />}
       {add && <AddBooking b={b} onClose={() => setAdd(false)} onDone={refresh} />}
-      {block && <BlockPost b={b} onClose={() => setBlock(false)} onDone={refresh} />}
+      {block && <BlockTime b={b} onClose={() => setBlock(false)} onDone={refresh} />}
     </>
   )
 }
@@ -228,6 +229,7 @@ function Actions({
   onClose: () => void
   onDone: () => void
 }) {
+  const terms = businessTerms(b.business_type)
   const a = useAct(onDone, onClose)
   const [amount, setAmount] = useState('')
   const [move, setMove] = useState(false)
@@ -239,7 +241,7 @@ function Actions({
   return (
     <Sheet
       title={bk.service_name}
-      sub={`${fmtT(b, bk.starts_at, 'd MMMM, HH:mm')} · ${bk.car}`}
+      sub={`${fmtT(b, bk.starts_at, 'd MMMM, HH:mm')}${bk.car ? ` · ${terms.customerExtra.toLocaleLowerCase('ru')}: ${bk.car}` : ''}`}
       onClose={onClose}
     >
       <Err m={a.msg} />
@@ -254,7 +256,7 @@ function Actions({
             disabled={a.busy}
             onClick={() => a.run(() => role === 'staff' ? owner.staffSetStatus(bk.id, 'arrived') : owner.setStatus(bk.id, 'arrived'))}
           >
-            Машина принята
+            {terms.arrivalAction}
           </button>
         )}
         {(bk.status === 'booked' || bk.status === 'arrived') && (
@@ -263,7 +265,7 @@ function Actions({
             disabled={a.busy}
             onClick={() => a.run(() => role === 'staff' ? owner.staffSetStatus(bk.id, 'done') : owner.setStatus(bk.id, 'done'))}
           >
-            Готова
+            {terms.finishAction}
           </button>
         )}
       </div>
@@ -299,7 +301,7 @@ function Actions({
         onClick={() => {
           if (
             window.confirm(
-              'Удалить имя, телефон и автомобиль клиента из этой записи? Действие необратимо.',
+              `Удалить имя, телефон и дополнительные данные клиента из этой записи? Действие необратимо.`,
             )
           )
             a.run(() => owner.erase(bk.id))
@@ -411,7 +413,7 @@ function AddBooking({
   )
 }
 
-function BlockPost({
+function BlockTime({
   b,
   onClose,
   onDone,
@@ -420,6 +422,7 @@ function BlockPost({
   onClose: () => void
   onDone: () => void
 }) {
+  const terms = businessTerms(b.business_type)
   const a = useAct(onDone, onClose)
   const res = useQuery({
     queryKey: ['owner', 'res', b.slug],
@@ -431,13 +434,13 @@ function BlockPost({
   const ok = r && from && to && fromZonedTime(to, b.timezone) > fromZonedTime(from, b.timezone)
   return (
     <Sheet
-      title="Блокировка поста"
+      title={`Блокировка ${terms.resource === 'пост' ? 'рабочего поста' : terms.resource}`}
       sub="Время указывается по часовому поясу студии"
       onClose={onClose}
     >
       <Err m={a.msg} />
-      <select aria-label="Пост" className="field" value={r} onChange={(e) => setR(e.target.value)}>
-        <option value="">Пост…</option>
+      <select aria-label={resourceTerm(b.business_type)} className="field" value={r} onChange={(e) => setR(e.target.value)}>
+        <option value="">Выберите {terms.resource}…</option>
         {res.data?.map((x) => (
           <option key={x.id} value={x.id}>
             {x.name}
