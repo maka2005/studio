@@ -95,6 +95,23 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
     const d = new Date(new Date(`${today}T12:00:00Z`).getTime() + i * 864e5);
     return { iso: d.toISOString().slice(0, 10), wd: d.toLocaleDateString(locale === 'kk' ? 'kk-KZ' : 'ru-RU', { weekday: 'short', timeZone: 'UTC' }), n: d.getUTCDate() };
   }), [today, locale]);
+  const dayReason = (iso: string) => {
+    const keys = ['sun','mon','tue','wed','thu','fri','sat'] as const;
+    const wd = keys[new Date(`${iso}T12:00:00Z`).getUTCDay()]!;
+    const hours = (b.hours as Record<string, [string, string] | null | undefined> | undefined)?.[wd];
+    if (!hours) return locale === 'kk'
+      ? 'Бұл күні студия жұмыс істемейді (демалыс). Басқа күн таңдаңыз.'
+      : 'В этот день студия не работает (выходной). Выберите другой день.';
+    const [open, close] = hours;
+    const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+    const windowMin = Math.max(0, toMin(close) - toMin(open));
+    const buffer = Math.max(0, b.buffer_minutes ?? 0);
+    const totalMin = chosen.reduce((sum, svc, i) => sum + svc.duration_minutes + (i < chosen.length - 1 ? buffer : 0), 0);
+    if (totalMin > windowMin && windowMin > 0) return locale === 'kk'
+      ? `Таңдалған қызметтерге қажетті уақыт (~${Math.ceil(totalMin / 60)} сағ) жұмыс күніне сыймайды (${open}–${close}). Қызмет санын азайтыңыз немесе басқа күн таңдаңыз.`
+      : `Выбранные услуги не помещаются в рабочий день (${open}–${close}): нужно примерно ${Math.ceil(totalMin / 60)} ч, а в графике ${Math.floor(windowMin / 60)} ч${windowMin % 60 ? ' ' + (windowMin % 60) + ' мин' : ''}. Уменьшите количество услуг или выберите другой день.`;
+    return null;
+  };
   const slotsQ = useQuery({ queryKey: ['slots', b.slug, serviceIds.join(','), day], queryFn: () => fetchSlots(b.slug, serviceIds, day), enabled: serviceIds.length > 0 && step === 2 && !servicesUnavailable });
   const fmt = (iso: string, f: string) => formatInTimeZone(new Date(iso), b.timezone, f, { locale: clientDateLocale(locale) });
   const mut = useMutation({
@@ -184,10 +201,10 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
         <div className="days">{days.map((d) => <button key={d.iso} className={`day ${d.iso === day ? 'sel' : ''}`} onClick={() => { setDay(d.iso); setSlot(null); }}><span>{d.wd}</span><b>{d.n}</b></button>)}</div>
         <DateField id="other-date" label={m.booking.otherDate} value={day} min={today} onChange={(next) => { setDay(next); setSlot(null); }} />
         {slotsQ.isPending ? <p className="muted">{m.booking.loadSlots}</p> : slotsQ.isError ? <p className="err">{m.booking.slotsError} <button className="link" onClick={() => slotsQ.refetch()}>{m.common.retry}</button></p>
-          : slotsQ.data.length === 0 ? <p className="muted">{m.booking.noSlots}</p>
+          : slotsQ.data.length === 0 ? <p className="muted">{dayReason(day) ?? m.booking.noSlots}</p>
           : !slotsQ.data.some((s) => s.free) ? (serviceIds.length > 1
-              ? <p className="muted">{locale === 'kk' ? 'Бұл күні толық визитке бос терезе жоқ. Басқа күн таңдаңыз немесе қызмет санын азайтыңыз.' : 'На эту дату нет свободного окна для всего визита. Выберите другой день или уменьшите количество услуг.'}</p>
-              : <><p className="muted">{m.booking.noFree}</p><WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} /></>)
+              ? <p className="muted">{dayReason(day) ?? (locale === 'kk' ? 'Бұл күні толық визитке бос орын жоқ. Басқа күн таңдаңыз немесе қызмет санын азайтыңыз.' : 'На эту дату нет свободного окна для всего визита. Выберите другой день или уменьшите количество услуг.')}</p>
+              : <><p className="muted">{dayReason(day) ?? m.booking.noFree}</p>{!dayReason(day) && <WaitlistForm slug={b.slug} service={serviceIds[0]!} day={day} isAuto={isAuto} onClose={onClose} />}</>)
           : <><div className="chips">{slotsQ.data.map((s) => <button key={s.slot} disabled={!s.free} aria-pressed={slot === s.slot}
               className={`chip ${slot === s.slot ? 'sel' : ''}`} onClick={() => setSlot(s.slot)}>{fmt(s.slot, 'HH:mm')}</button>)}</div>
             <p className="muted small">{serviceIds.length > 1
