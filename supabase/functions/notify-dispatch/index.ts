@@ -59,7 +59,7 @@ async function send(token: string, chat: number, text: string, url: string, butt
   return { ok: r.ok && j.ok === true, code: j.error_code as number | undefined, desc: String(j.description ?? '') };
 }
 
-function clientButtons(kind: Kind, slug: string, payload: Record<string, unknown>, serviceId: string): Button[] {
+function clientButtons(kind: Kind, slug: string, payload: Record<string, unknown>, serviceId: string, bookingId: string): Button[] {
   const base = `${siteUrl()}/s/${slug}`;
   const token = typeof payload.token === 'string' ? payload.token : '';
   const service = serviceId || (typeof payload.service_id === 'string' ? payload.service_id : '');
@@ -74,10 +74,11 @@ function clientButtons(kind: Kind, slug: string, payload: Record<string, unknown
     return service ? [{ text: 'Записаться снова', url: `${base}?service=${service}` }] : [];
   }
   if (!token) return [];
+  const bookingParam = /^[0-9a-f-]{36}$/i.test(bookingId) ? `&bookingId=${encodeURIComponent(bookingId)}` : '';
   const out: Button[] = [
     { text: 'Открыть запись', url: `${base}/booking#t=${token}` },
-    { text: 'Перенести', url: `${base}/booking?a=reschedule#t=${token}` },
-    { text: 'Отменить', url: `${base}/booking?a=cancel#t=${token}` },
+    { text: 'Перенести', url: `${base}/booking?a=reschedule${bookingParam}#t=${token}` },
+    { text: 'Отменить', url: `${base}/booking?a=cancel${bookingParam}#t=${token}` },
   ];
   if (service) out.push({ text: 'Повторить', url: `${base}?service=${service}` });
   return out;
@@ -243,7 +244,7 @@ Deno.serve(withEdgeObservability('notify-dispatch', async (req) => {
               offerToken, slug: t.slug, token: typeof payload.token === 'string' ? payload.token : undefined,
             });
             const r = await send(botToken, clientLink.chat_id, customerText, '',
-              clientButtons('waitlist_offer', t.slug, payload, ''));
+          clientButtons('waitlist_offer', t.slug, payload, '', j.booking_id));
             if (r.ok) delivered++;
             else if (!isDeadChat(r.code, r.desc)) failure = `customer telegram ${r.code ?? ''} ${r.desc}`.slice(0, 200);
           }
@@ -348,7 +349,7 @@ Deno.serve(withEdgeObservability('notify-dispatch', async (req) => {
           timezone: t.timezone, address: cfg.address ?? '', customMessage, templateBody: clientTemplate?.body,
         });
         const r = await send(botToken, clientLink.chat_id, customerText, '',
-          clientButtons(j.kind, t.slug, payload, bk.service_id));
+          clientButtons(j.kind, t.slug, payload, bk.service_id, j.booking_id));
         if (r.ok) clientDelivered = true;
         else if (isDeadChat(r.code, r.desc)) {
           const { error: deleteError } = await admin.from('booking_telegram_links').delete()

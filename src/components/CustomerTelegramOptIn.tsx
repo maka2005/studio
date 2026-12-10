@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createCustomerTelegramLink, getCustomerTelegramStatus } from '../lib/api';
 
@@ -13,6 +13,8 @@ export function CustomerTelegramOptIn({ slug, token }: { slug: string; token: st
   const [checking, setChecking] = useState(true);
   const [waiting, setWaiting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
   const botReady = !!BOT && /^[A-Za-z0-9_]{5,32}$/.test(BOT);
 
   useEffect(() => {
@@ -53,18 +55,28 @@ export function CustomerTelegramOptIn({ slug, token }: { slug: string; token: st
     } finally { setBusy(false); }
   };
 
-  // A returning customer is recognized before the first paint, so the consent
-  // form never flashes for someone who already opted in.
-  if (checking) return <div className="card col customer-telegram-opt-in">
-    <p className="muted small">Проверяем статус Telegram…</p>
+  // Keep the large consent panel closed until the customer asks for it.
+  if (checking) return <div className="card customer-telegram-opt-in">
+    <span className="muted small">Проверяем напоминания Telegram…</span>
+  </div>;
+
+  if (connected) return <div className="card customer-telegram-opt-in">
+    <b role="status">✅ Telegram подключён</b>
+  </div>;
+
+  if (!expanded) return <div className="card row between wrap customer-telegram-opt-in">
+    <span className="muted small">Напоминания в Telegram</span>
+    <button type="button" className="btn ghost" aria-expanded="false" aria-controls={panelId}
+      onClick={() => setExpanded(true)}>Настроить</button>
   </div>;
 
   return <div className="card col customer-telegram-opt-in">
-    {connected ? <>
-      <b role="status">✅ Telegram подключён</b>
-      <p className="muted small">Готово! Бот пришлёт подтверждение записи, напомнит о визите в выбранное студией время и сообщит, если запись отменится. Если вы согласились, он также напомнит о повторном визите. Отключить сообщения можно командой /stop в боте.</p>
-    </> : <>
-    <b>Получать напоминания в Telegram?</b>
+    <div className="row between wrap">
+      <b>Получать напоминания в Telegram?</b>
+      <button type="button" className="btn ghost" aria-expanded="true" aria-controls={panelId}
+        onClick={() => setExpanded(false)}>Не сейчас</button>
+    </div>
+    <div id={panelId} className="col">
     <p className="muted small">Без регистрации на сайте. Бот подтвердит запись и напомнит о визите в выбранное студией время.</p>
     <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
       <span className="small">Согласен(на) получать сообщения по этой записи. Telegram получит идентификатор чата и данные записи. Отказаться можно командой /stop. <Link to={`/s/${slug}/legal/privacy`} target="_blank" rel="noreferrer">Подробнее</Link>.</span></label>
@@ -78,6 +90,6 @@ export function CustomerTelegramOptIn({ slug, token }: { slug: string; token: st
     </>}
     {!botReady && <p className="muted small">Подключение Telegram сейчас недоступно.</p>}
     {message && <p className="muted small" role="status">{message}</p>}
-    </>}
+    </div>
   </div>;
 }

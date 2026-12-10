@@ -61,8 +61,8 @@ export type WaitlistItem = { id: string; service_name: string; service_id: strin
 export type WaitlistRead = { item: WaitlistItem | null };
 export type WaitlistClaim = { booking: { token: string; booking_id: string; starts_at: string; ends_at: string; service_id: string } };
 export type PushKind = 'booking' | 'waitlist';
-export async function rescheduleBooking(token: string, start: string): Promise<RescheduleResult> {
-  return publicApi<RescheduleResult>({ action: 'booking_reschedule', token, start });
+export async function rescheduleBooking(token: string, bookingId: string, start: string): Promise<RescheduleResult> {
+  return publicApi<RescheduleResult>({ action: 'booking_reschedule_item', token, bookingId, start });
 }
 export async function readWaitlist(token: string): Promise<WaitlistRead> {
   return publicApi<WaitlistRead>({ action: 'waitlist_read', token });
@@ -103,8 +103,8 @@ export async function getBooking(token: string): Promise<Omit<MyBooking, 'token'
   if (data?.error) throw new Error(String(data.error));
   return (data?.booking ?? null) as MyBooking | null;
 }
-export async function cancelBooking(token: string) {
-  const { data, error } = await supabase.functions.invoke('public-api', { body: { action: 'booking_cancel', token } });
+export async function cancelBooking(token: string, bookingId: string) {
+  const { data, error } = await supabase.functions.invoke('public-api', { body: { action: 'booking_cancel_item', token, bookingId } });
   if (error) {
     const body = await (error as { context?: Response }).context?.clone().json().catch(() => null);
     if (body?.error) throw new Error(String(body.error));

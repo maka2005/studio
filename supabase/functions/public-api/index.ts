@@ -9,6 +9,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const newToken = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return [...b].map((x) => x.toString(16).padStart(2, '0')).join(''); };
 const hexToken = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{32,128}$/i.test(v);
+const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const isoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v));
 const ipOf = (r: Request) => r.headers.get('cf-connecting-ip') ?? r.headers.get('x-real-ip') ?? 'unknown';
 type Admin = ReturnType<typeof createClient>;
@@ -189,6 +190,24 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
       if (bookingId) await addTokenToJobs(admin, bookingId, token, ['booking_cancelled']);
       return json({ ok: data === true });
     }
+    if (p.action === 'booking_cancel_item') {
+      const token = p.token;
+      const bookingId = p.bookingId;
+      if (!hexToken(token) || !uuid(bookingId)) return json({ error: 'not_found' }, 404);
+      const [ipAllowed, tokenAllowed] = await Promise.all([
+        rate('booking_cancel', ip, 10, 3600),
+        rate('booking_cancel', `token:${await sha(token)}`, 10, 3600),
+      ]);
+      if (!ipAllowed || !tokenAllowed) return json({ error: 'rate_limited' }, 429);
+      const { data, error } = await admin.rpc('cancel_booking_item', { p_token: token, p_booking_id: bookingId });
+      if (error) {
+        const code = ['too_late', 'not_found'].find((item) => error.message.includes(item));
+        if (code) return json({ error: code }, code === 'not_found' ? 404 : 400);
+        throw error;
+      }
+      if (data === true) await addTokenToJobs(admin, bookingId, token, ['booking_cancelled']);
+      return json({ ok: data === true });
+    }
     if (p.action === 'booking_reschedule') {
       const token = p.token;
       const start = p.start;
@@ -199,6 +218,28 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
       ]);
       if (!ipAllowed || !tokenAllowed) return json({ error: 'rate_limited' }, 429);
       const { data, error } = await admin.rpc('reschedule_booking', { p_token: token, p_start: start });
+      if (error) {
+        const code = ['past_start','too_late','feature_disabled','invalid_slot','slot_taken','not_found']
+          .find((item) => error.message.includes(item));
+        if (code) return json({ error: code }, code === 'feature_disabled' ? 403 : code === 'not_found' ? 404 : 400);
+        throw error;
+      }
+      const row = (data ?? [])[0] ?? null;
+      return json({ ok: true, booking: row, ...(row ?? {}) });
+    }
+    if (p.action === 'booking_reschedule_item') {
+      const token = p.token;
+      const bookingId = p.bookingId;
+      const start = p.start;
+      if (!hexToken(token) || !uuid(bookingId) || !isoDate(start)) return json({ error: 'bad_request' }, 400);
+      const [ipAllowed, tokenAllowed] = await Promise.all([
+        rate('booking_reschedule', ip, 20, 3600),
+        rate('booking_reschedule', `token:${await sha(token)}`, 10, 3600),
+      ]);
+      if (!ipAllowed || !tokenAllowed) return json({ error: 'rate_limited' }, 429);
+      const { data, error } = await admin.rpc('reschedule_booking_item', {
+        p_token: token, p_booking_id: bookingId, p_start: start,
+      });
       if (error) {
         const code = ['past_start','too_late','feature_disabled','invalid_slot','slot_taken','not_found']
           .find((item) => error.message.includes(item));

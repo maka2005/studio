@@ -6,8 +6,8 @@ import type { Business } from '../lib/tenant';
 import { clientDateLocale, clientErrText, useClientMessages } from '../lib/clientLocale';
 import { DateField } from './DateField';
 
-export function ReschedulePicker({ b, token, serviceId, serviceName, currentStart, rescheduleHours, onDone, onClose }: {
-  b: Business; token: string; serviceId: string; serviceName: string; currentStart: string; rescheduleHours: number;
+export function ReschedulePicker({ b, token, bookingId, serviceId, serviceName, currentStart, rescheduleHours, onDone, onClose }: {
+  b: Business; token: string; bookingId: string; serviceId: string; serviceName: string; currentStart: string; rescheduleHours: number;
   onDone: (result: RescheduleResult) => void; onClose: () => void;
 }) {
   const { locale, m } = useClientMessages();
@@ -22,7 +22,7 @@ export function ReschedulePicker({ b, token, serviceId, serviceName, currentStar
   }), [today, locale]);
   const slotsQ = useQuery({ queryKey: ['slots', b.slug, serviceId, day], queryFn: () => fetchSlots(b.slug, serviceId, day) });
   const mut = useMutation({
-    mutationFn: () => rescheduleBooking(token, slot!),
+    mutationFn: () => rescheduleBooking(token, bookingId, slot!),
     onSuccess: (result) => onDone(result),
     onError: (e: Error) => { setError(clientErrText(e, m.errors)); setSlot(null); void slotsQ.refetch(); },
   });

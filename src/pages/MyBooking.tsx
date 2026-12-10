@@ -40,10 +40,7 @@ function isActiveBooking(row: BookingRow): boolean {
   return row.status === 'booked' && new Date(row.starts_at).getTime() > Date.now();
 }
 
-/**
- * Все услуги одного визита делят один токен. Кнопки отмены/переноса показываем
- * один раз — на первой услуге визита, а не на первой записи вообще.
- */
+/** Все услуги одного визита делят токен; настройки уведомлений показываем один раз. */
 function visitFlags(rows: BookingRow[]): { index: number; total: number; first: boolean }[] {
   const totals = new Map<string, number>();
   for (const row of rows) totals.set(row.token, (totals.get(row.token) ?? 0) + 1);
@@ -64,6 +61,7 @@ export function MyBooking() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
   const [action] = useState(() => new URLSearchParams(window.location.search).get('a'));
+  const [actionBookingId] = useState(() => new URLSearchParams(window.location.search).get('bookingId'));
   const actionHandled = useRef(false);
 
   const tokens = allTokens(b.slug);
@@ -107,13 +105,17 @@ export function MyBooking() {
   useEffect(() => {
     if (!action || actionHandled.current || bookingsQ.isPending) return;
     actionHandled.current = true;
-    const target = activeToken ? activeBookings.find((row) => row.token === activeToken) : (activeBookings.length === 1 ? activeBookings[0] : undefined);
+    const tokenBookings = activeToken ? activeBookings.filter((row) => row.token === activeToken) : activeBookings;
+    const target = actionBookingId
+      ? tokenBookings.find((row) => row.id === actionBookingId)
+      : tokenBookings[0];
     if (target && action === 'cancel' && target.can_cancel) setConfirmId(target.id);
     if (target && action === 'reschedule' && target.can_reschedule) setRescheduleId(target.id);
     const url = new URL(window.location.href);
     url.searchParams.delete('a');
+    url.searchParams.delete('bookingId');
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-  }, [action, bookingsQ.isPending, activeBookings, activeToken]);
+  }, [action, actionBookingId, bookingsQ.isPending, activeBookings, activeToken]);
 
   const dayFmt = (day: string) => formatInTimeZone(new Date(`${day}T12:00:00Z`), 'UTC', 'd MMMM yyyy', { locale: clientDateLocale(locale) });
   const showBookings = tokens.length > 0 || bookings.length > 0;
@@ -137,7 +139,7 @@ export function MyBooking() {
         if (!activeBookings.length) return <><p className="muted">{m.my.empty}</p><button className="btn" onClick={() => openBooking()}>{m.my.chooseService}</button></>;
         return activeBookings.map((row, index) => (
           <BookingCard key={row.id} b={b} d={row} readyAt={visitReadyAt.get(row.token) ?? row.ends_at} m={m} index={activeFlags[index]!.index} total={activeFlags[index]!.total}
-            visitActions={activeFlags[index]!.first} archived={false}
+          showVisitNotifications={activeFlags[index]!.first} archived={false}
             openBooking={openBooking}
             confirming={confirmId === row.id} rescheduling={rescheduleId === row.id}
             onConfirm={(id) => setConfirmId(id)} onReschedule={(id) => setRescheduleId(id)}
@@ -152,7 +154,7 @@ export function MyBooking() {
         if (!archiveBookings.length) return <p className="muted">{m.my.archiveEmpty}</p>;
         return archiveBookings.map((row, index) => (
           <BookingCard key={row.id} b={b} d={row} readyAt={visitReadyAt.get(row.token) ?? row.ends_at} m={m} index={archiveFlags[index]!.index} total={archiveFlags[index]!.total}
-            visitActions={archiveFlags[index]!.first} archived
+          showVisitNotifications={archiveFlags[index]!.first} archived
             openBooking={openBooking}
             confirming={false} rescheduling={false}
             onConfirm={() => {}} onReschedule={() => {}}
@@ -179,8 +181,8 @@ export function MyBooking() {
   );
 }
 
-function BookingCard({ b, d, readyAt, m, index, total, visitActions, archived = false, openBooking, confirming, rescheduling, onConfirm, onReschedule, onChanged }: {
-  b: Business; d: BookingRow; readyAt: string; m: ClientMessages; index: number; total: number; visitActions: boolean; archived?: boolean;
+function BookingCard({ b, d, readyAt, m, index, total, showVisitNotifications, archived = false, openBooking, confirming, rescheduling, onConfirm, onReschedule, onChanged }: {
+  b: Business; d: BookingRow; readyAt: string; m: ClientMessages; index: number; total: number; showVisitNotifications: boolean; archived?: boolean;
   openBooking: (service?: string) => void; confirming: boolean; rescheduling: boolean;
   onConfirm: (id: string | null) => void; onReschedule: (id: string | null) => void; onChanged: () => void;
 }) {
@@ -196,7 +198,7 @@ function BookingCard({ b, d, readyAt, m, index, total, visitActions, archived = 
   const z = (s: string) => new Date(s).toISOString().replace(/[-:]|\.\d{3}/g, '');
 
   const cancel = useMutation({
-    mutationFn: () => cancelBooking(d.token),
+    mutationFn: () => cancelBooking(d.token, d.id),
     onSuccess: () => { onConfirm(null); setNote(null); onChanged(); void qc.invalidateQueries({ queryKey: ['my-bookings', b.slug] }); },
   });
   const review = useMutation({
@@ -233,7 +235,7 @@ function BookingCard({ b, d, readyAt, m, index, total, visitActions, archived = 
       {isAuto || (d.car && d.car !== 'Без пожеланий') ? <p><b>{d.car}</b></p> : null}
       <p className="muted">{b.address}</p>
 
-      {!archived && visitActions && b.client_telegram_enabled && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
+      {!archived && showVisitNotifications && b.client_telegram_enabled && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
         && <CustomerTelegramOptIn slug={b.slug} token={d.token} />}
       <a className="card contact" href={telHref(b.phone)}>
         <span className="ico accent" style={{ width: 52, height: 52 }}><Phone /></span>
@@ -242,10 +244,10 @@ function BookingCard({ b, d, readyAt, m, index, total, visitActions, archived = 
       <div className="acts">
         <button className="act" onClick={() => void copy()}><span className="ico"><Copy size={16} /></span>{m.my.link}</button>
         <button className="act" disabled={d.status === 'cancelled'} onClick={download}><span className="ico"><Calendar size={16} /></span>{m.my.calendar}</button>
-        {!archived && visitActions && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
+        {!archived && showVisitNotifications && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
           && <PushOptIn token={d.token} kind="booking" compact onNotice={setNote} />}
       </div>
-      {!archived && visitActions && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
+      {!archived && showVisitNotifications && d.status === 'booked' && new Date(d.starts_at).getTime() > Date.now()
         && <p className="muted small">{m.push.beta}</p>}
       {note && <p className="note" role="status">{note}</p>}
 
@@ -262,23 +264,23 @@ function BookingCard({ b, d, readyAt, m, index, total, visitActions, archived = 
       </div>}
       {(d.reviewed || reviewSaved) && <p className="note" role="status">{m.my.thanks}</p>}
 
-      {!archived && visitActions && d.status === 'booked' && d.reschedule_hours > 0 && (
+      {!archived && d.status === 'booked' && d.reschedule_hours > 0 && (
         <button className="btn booking-action booking-action-primary" disabled={!d.can_reschedule || rescheduling}
           title={d.can_reschedule ? undefined : m.my.rescheduleHint(d.reschedule_hours)}
-          onClick={() => onReschedule(d.id)}><Calendar size={18} />{total > 1 ? m.my.rescheduleVisit : m.my.reschedule}</button>
+          onClick={() => onReschedule(d.id)}><Calendar size={18} />{m.my.reschedule}</button>
       )}
-      {!archived && rescheduling && <ReschedulePicker b={b} token={d.token} serviceId={d.service_id} serviceName={d.service_name}
+      {!archived && rescheduling && <ReschedulePicker b={b} token={d.token} bookingId={d.id} serviceId={d.service_id} serviceName={d.service_name}
         currentStart={d.starts_at} rescheduleHours={d.reschedule_hours ?? 0}
         onClose={() => onReschedule(null)}
         onDone={() => {
           onReschedule(null); setNote(m.reschedule.success); onChanged();
           void qc.invalidateQueries({ queryKey: ['my-bookings', b.slug] });
         }} />}
-      {!archived && visitActions && d.can_cancel && (confirming
+      {!archived && d.can_cancel && (confirming
         ? <button className="btn booking-action booking-action-confirm" disabled={cancel.isPending} onClick={() => cancel.mutate()}><Close size={17} />{cancel.isPending ? m.my.cancelling : m.my.cancelConfirm}</button>
-        : <button className="btn booking-action booking-action-cancel" onClick={() => onConfirm(d.id)}><Close size={17} />{total > 1 ? m.my.cancelVisit : m.my.cancel}</button>)}
-      {!archived && visitActions && !d.can_cancel && d.status === 'booked' && <p className="muted small">{m.my.cancelHint(d.cancel_hours ?? 24, b.phone)}</p>}
-      {!archived && visitActions && !d.can_reschedule && d.status === 'booked' && d.reschedule_hours > 0 && <p className="muted small">{m.my.rescheduleHint(d.reschedule_hours)}</p>}
+        : <button className="btn booking-action booking-action-cancel" onClick={() => onConfirm(d.id)}><Close size={17} />{m.my.cancel}</button>)}
+      {!archived && !d.can_cancel && d.status === 'booked' && <p className="muted small">{m.my.cancelHint(d.cancel_hours ?? 24, b.phone)}</p>}
+      {!archived && !d.can_reschedule && d.status === 'booked' && d.reschedule_hours > 0 && <p className="muted small">{m.my.rescheduleHint(d.reschedule_hours)}</p>}
       {!archived && cancel.isError && <p className="err">{m.my.cancelError}</p>}
     </div>
   );
