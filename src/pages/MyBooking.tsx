@@ -63,6 +63,7 @@ export function MyBooking() {
   const [action] = useState(() => new URLSearchParams(window.location.search).get('a'));
   const [actionBookingId] = useState(() => new URLSearchParams(window.location.search).get('bookingId'));
   const actionHandled = useRef(false);
+  const [archiveShown, setArchiveShown] = useState(20);
 
   const tokens = allTokens(b.slug);
   const bookingsQ = useQuery({
@@ -152,14 +153,22 @@ export function MyBooking() {
         if (bookingsQ.isPending) return <LoadingScreen label={m.my.loading} compact />;
         if (bookingsQ.isError) return <p className="err">{m.my.loadError} <button className="link" onClick={() => void bookingsQ.refetch()}>{m.common.retry}</button></p>;
         if (!archiveBookings.length) return <p className="muted">{m.my.archiveEmpty}</p>;
-        return archiveBookings.map((row, index) => (
-          <BookingCard key={row.id} b={b} d={row} readyAt={visitReadyAt.get(row.token) ?? row.ends_at} m={m} index={archiveFlags[index]!.index} total={archiveFlags[index]!.total}
-          showVisitNotifications={archiveFlags[index]!.first} archived
-            openBooking={openBooking}
-            confirming={false} rescheduling={false}
-            onConfirm={() => {}} onReschedule={() => {}}
-            onChanged={() => void qc.invalidateQueries({ queryKey: ['my-bookings', b.slug] })} />
-        ));
+        const shown = archiveBookings.slice(0, archiveShown);
+        return <>
+          {shown.map((row, index) => (
+            <BookingCard key={row.id} b={b} d={row} readyAt={visitReadyAt.get(row.token) ?? row.ends_at} m={m} index={archiveFlags[index]!.index} total={archiveFlags[index]!.total}
+            showVisitNotifications={archiveFlags[index]!.first} archived
+              openBooking={openBooking}
+              confirming={false} rescheduling={false}
+              onConfirm={() => {}} onReschedule={() => {}}
+              onChanged={() => void qc.invalidateQueries({ queryKey: ['my-bookings', b.slug] })} />
+          ))}
+          {archiveBookings.length > shown.length && (
+            <button className="btn ghost" onClick={() => setArchiveShown((n) => n + 20)}>
+              {locale === 'kk' ? `Тағы көрсету (${archiveBookings.length - shown.length})` : `Показать ещё (${archiveBookings.length - shown.length})`}
+            </button>
+          )}
+        </>;
       })()}
 
       {tab === 'waitlist' && (() => {
