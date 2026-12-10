@@ -167,3 +167,8 @@
 .admin-shell .admin-main{margin:0 0 20px;padding:24px!important;border:1px solid #252b35;border-radius:22px;background:#0b0d11!important}
 @media(max-width:760px){.admin-shell .admin-main{margin-bottom:14px;padding:16px!important;border-radius:18px}}
 @media(max-width:420px){.admin-shell .admin-main{padding:12px!important}}
+
+/* Align the tenant brand bar to the same centered column as its cabinet. */
+.top:has(+.admin-main){width:min(100%,1480px);max-width:1480px;padding-right:clamp(18px,3vw,42px);padding-left:clamp(18px,3vw,42px)}
+@media(max-width:760px){.top:has(+.admin-main){padding-right:15px;padding-left:15px}}
+@media(max-width:520px){.top:has(+.admin-main){padding-right:12px;padding-left:12px}}

@@ -32,9 +32,9 @@ export function Home() {
   useEffect(() => {
     if (photo === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closePhoto();
-      if (e.key === 'ArrowLeft') prevPhoto();
-      if (e.key === 'ArrowRight') nextPhoto();
+      if (e.key === 'Escape') setPhoto(null);
+      if (e.key === 'ArrowLeft') setPhoto((i) => (i === null ? i : (i - 1 + gallery.length) % gallery.length));
+      if (e.key === 'ArrowRight') setPhoto((i) => (i === null ? i : (i + 1) % gallery.length));
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -82,7 +82,14 @@ export function Home() {
         {gallery.length > 0 && <><h2 style={{ marginTop: 24 }}>{m.home.galleryTitle}</h2>
           <div className="gallery">{gallery.map((g, i) => <figure key={g.image}>
             <button type="button" className="shot-btn" onClick={() => setPhoto(i)} aria-label={locale === 'kk' ? `Фотосуретті ашу: ${g.caption || i + 1}` : `Открыть фото: ${g.caption || i + 1}`}>
-              <div className="shot" style={{ backgroundImage: img(g.image) }} />
+              <TenantImage
+                className="shot"
+                src={assetUrl(b.slug, g.image)}
+                alt={g.caption || (locale === 'kk' ? 'Студия жұмысының фотосы' : 'Фото работы студии')}
+                width={480}
+                height={300}
+                sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 999px) calc(50vw - 24px), 480px"
+              />
               <span className="shot-zoom" aria-hidden="true">⤢</span>
             </button>
             {g.caption && <figcaption>{g.caption}</figcaption>}
@@ -102,7 +109,7 @@ export function Home() {
         }}>
         <button type="button" className="lightbox-nav" onClick={prevPhoto} aria-label={locale === 'kk' ? 'Алдыңғы фото' : 'Предыдущее фото'}>‹</button>
         <figure className="lightbox-figure">
-          <img className="lightbox-img" src={assetUrl(b.slug, gallery[photo]!.image)} alt={gallery[photo]!.caption || (locale === 'kk' ? 'Студия жұмысының фотосы' : 'Фото работы студии')} />
+          <img className="lightbox-img" src={assetUrl(b.slug, gallery[photo]!.image)} alt={gallery[photo]!.caption || (locale === 'kk' ? 'Студия жұмысының фотосы' : 'Фото работы студии')} decoding="async" />
           {gallery[photo]!.caption && <figcaption className="lightbox-caption">{gallery[photo]!.caption}</figcaption>}
         </figure>
         <button type="button" className="lightbox-nav" onClick={nextPhoto} aria-label={locale === 'kk' ? 'Келесі фото' : 'Следующее фото'}>›</button>
