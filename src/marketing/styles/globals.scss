@@ -88,6 +88,85 @@ body:has(.marketing-site) {
   white-space: nowrap;
 }
 
+.route-loading {
+  min-height: 62vh;
+  padding-top: 52px;
+  padding-bottom: 76px;
+
+  &__message {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 30px;
+    color: $color-text-muted;
+    font-size: 14px;
+
+    i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: $color-primary;
+      animation: route-loading-pulse 1.1s ease-in-out infinite;
+    }
+  }
+
+  &__intro {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    padding: 44px 0 52px;
+  }
+
+  &__bar,
+  &__cards span {
+    display: block;
+    border-radius: 3px;
+    background: linear-gradient(100deg, rgba($color-text, .07) 25%, rgba($color-text, .14) 42%, rgba($color-text, .07) 62%);
+    background-size: 220% 100%;
+    animation: route-loading-shimmer 1.5s ease-in-out infinite;
+  }
+
+  &__bar {
+    height: 14px;
+
+    &--eyebrow { width: 132px; height: 10px; }
+    &--title { width: min(440px, 72vw); height: 42px; }
+    &--copy { width: min(540px, 82vw); height: 16px; }
+  }
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+
+    span {
+      min-height: 156px;
+      border: 1px solid rgba($color-border, .65);
+      background-color: rgba($color-bg-alt, .55);
+    }
+  }
+}
+
+@keyframes route-loading-shimmer {
+  to { background-position: -220% 0; }
+}
+
+@keyframes route-loading-pulse {
+  50% { opacity: .35; transform: scale(.8); }
+}
+
+@include mobile {
+  .route-loading {
+    min-height: 58vh;
+    padding-top: 36px;
+
+    &__intro { padding: 34px 0 38px; }
+    &__bar--title { height: 34px; }
+    &__cards { grid-template-columns: 1fr; gap: 12px; }
+    &__cards span { min-height: 96px; }
+  }
+}
+
 .skip-link {
   position: absolute;
   left: 16px;

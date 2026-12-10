@@ -11,17 +11,33 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ defa
 const OfferPage = lazy(() => import('./pages/OfferPage').then((m) => ({ default: m.OfferPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
+function PageLoading() {
+  return (
+    <section className="route-loading container" role="status" aria-label="Загружается страница">
+      <span className="route-loading__message"><i aria-hidden="true" />Открываем страницу</span>
+      <div className="route-loading__intro" aria-hidden="true">
+        <span className="route-loading__bar route-loading__bar--eyebrow" />
+        <span className="route-loading__bar route-loading__bar--title" />
+        <span className="route-loading__bar route-loading__bar--copy" />
+      </div>
+      <div className="route-loading__cards" aria-hidden="true">
+        <span /><span /><span />
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/features" element={<Suspense fallback={null}><FeaturesPage /></Suspense>} />
-        <Route path="/pricing" element={<Suspense fallback={null}><PricingPage /></Suspense>} />
-        <Route path="/contact" element={<Suspense fallback={null}><ContactPage /></Suspense>} />
-        <Route path="/privacy" element={<Suspense fallback={null}><PrivacyPage /></Suspense>} />
-        <Route path="/offer" element={<Suspense fallback={null}><OfferPage /></Suspense>} />
-        <Route path="*" element={<Suspense fallback={null}><NotFoundPage /></Suspense>} />
+        <Route path="/features" element={<Suspense fallback={<PageLoading />}><FeaturesPage /></Suspense>} />
+        <Route path="/pricing" element={<Suspense fallback={<PageLoading />}><PricingPage /></Suspense>} />
+        <Route path="/contact" element={<Suspense fallback={<PageLoading />}><ContactPage /></Suspense>} />
+        <Route path="/privacy" element={<Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense>} />
+        <Route path="/offer" element={<Suspense fallback={<PageLoading />}><OfferPage /></Suspense>} />
+        <Route path="*" element={<Suspense fallback={<PageLoading />}><NotFoundPage /></Suspense>} />
       </Route>
     </Routes>
   );

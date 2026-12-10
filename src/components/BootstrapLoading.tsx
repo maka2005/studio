@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 
-export function BootstrapLoading() {
+export function BootstrapLoading({ overlay = false }: { overlay?: boolean } = {}) {
   const [canRetry, setCanRetry] = useState(false);
-  const isHomePage = window.location.pathname === '/';
+  const path = window.location.pathname;
+  const isHomePage = path === '/';
+  const isBusinessRoute = /^\/s\/[^/]+(?:\/.*)?$/.test(path);
 
   useEffect(() => {
     if (!isHomePage) return;
@@ -10,17 +12,17 @@ export function BootstrapLoading() {
     return () => window.clearTimeout(timer);
   }, [isHomePage]);
 
-  if (!isHomePage) return null;
+  if (!isHomePage && !isBusinessRoute) return null;
 
   return (
-    <main className="boot-screen" role="status" aria-live="polite" aria-label="Загрузка Renvio">
+    <div className={`boot-screen${isBusinessRoute ? ' boot-screen--business' : ''}${overlay ? ' boot-screen--overlay' : ''}`} role="status" aria-live="polite" aria-label={isBusinessRoute ? 'Загрузка страницы бизнеса' : 'Загрузка Renvio'}>
       <div className="boot-content">
         <div className="boot-loader" aria-hidden="true" />
-        <p className="boot-title">Открываем Renvio</p>
-        <p className="boot-copy">Подготавливаем страницу и ваши данные</p>
+        <p className="boot-title">{isBusinessRoute ? 'Открываем страницу студии' : 'Открываем Renvio'}</p>
+        <p className="boot-copy">{isBusinessRoute ? 'Загружаем оформление и главное фото' : 'Подготавливаем страницу и ваши данные'}</p>
         <div className="boot-track" aria-hidden="true"><span /></div>
         {canRetry && <button className="boot-retry" type="button" onClick={() => window.location.reload()}>Обновить страницу</button>}
       </div>
-    </main>
+    </div>
   );
 }

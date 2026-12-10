@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { assetUrl, loadBusiness, type Ctx } from '../lib/tenant';
 import { Calendar, Grid, Home, User } from '../lib/icons';
 import { BookingFlow } from '../components/BookingFlow';
-import { LoadingScreen } from '../components/LoadingScreen';
+import { BootstrapLoading } from '../components/BootstrapLoading';
 import { Logo } from '../components/BrandMark';
 import { TenantImage } from '../components/TenantImage';
 import { fetchBookingOpen } from '../lib/api';
@@ -43,8 +43,18 @@ export function Shell() {
   const q = useQuery({ queryKey: ['business', slug], queryFn: () => loadBusiness(slug) });
   const bookingOpen = useQuery({ queryKey: ['booking-open', slug], queryFn: () => fetchBookingOpen(slug), staleTime: 15_000, refetchOnWindowFocus: true, enabled: !!slug });
   const [booking, setBooking] = useState<{ service?: string } | null>(null);
+  const [heroReadyKey, setHeroReadyKey] = useState<string | null>(null);
   const serviceConsumed = useRef(false);
   const b = q.data;
+  const base = `/s/${slug}`;
+  const pathname = location.pathname.replace(/\/+$/, '') || base;
+  const pageKey = `${slug}:${pathname}`;
+  const isPublicLanding = !isOwner && pathname === base;
+  useEffect(() => {
+    if (!isPublicLanding || !b) return;
+    const timeout = window.setTimeout(() => setHeroReadyKey(pageKey), 10_000);
+    return () => window.clearTimeout(timeout);
+  }, [pageKey, isPublicLanding, b]);
   useEffect(() => { if (isOwner) setBooking(null); }, [isOwner]);
   useEffect(() => {
     if (!b) return;
@@ -154,12 +164,12 @@ export function Shell() {
     const search = url.searchParams.toString();
     window.history.replaceState(null, '', `${url.pathname}${search ? `?${search}` : ''}${url.hash}`);
   }, [b, isOwner]);
-  if (q.isPending) return <LoadingScreen />;
+  if (q.isPending) return <BootstrapLoading />;
   if (q.isError || !b) return <p className="pad">{m.shell.notFound} <button className="link" onClick={() => q.refetch()}>{m.shell.retry}</button></p>;
-  const base = `/s/${slug}`;
   // null/undefined = статус неизвестен: интерфейс записи не блокируем.
   const openState: boolean | null = bookingOpen.data ?? null;
-  const ctx: Ctx = { b, openBooking: (service) => setBooking({ service }), bookingOpen: openState };
+  const heroReady = heroReadyKey === pageKey;
+  const ctx: Ctx = { b, openBooking: (service) => setBooking({ service }), onHeroReady: () => setHeroReadyKey(pageKey), bookingOpen: openState };
   return (<>
     <header className="top"><Link to={base} className="brand"><TenantImage src={assetUrl(slug, b.images.logo)} alt="" width={40} height={40} sizes="40px" priority />{b.short_name}</Link>
       <div className="row">
@@ -180,5 +190,6 @@ export function Shell() {
       <NavLink end to={base}><Home />{m.shell.navHome}</NavLink><NavLink to={`${base}/services`}><Grid />{m.shell.navServices}</NavLink><NavLink to={`${base}/booking`}><Calendar />{m.shell.navMyBooking}</NavLink></nav>
     }
     {!isOwner && booking && <BookingFlow b={b} initialService={booking.service} bookingOpen={openState} onClose={() => setBooking(null)} />}
+    {isPublicLanding && !heroReady && <BootstrapLoading overlay />}
   </>);
 }

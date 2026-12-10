@@ -55,5 +55,5 @@ export async function loadBusiness(slug: string): Promise<Business> {
   return normalizeBusiness(Business.parse(await r.json()));
 }
 /** bookingOpen: null/undefined — проверка статуса ещё не завершилась или недоступна; блокируем только false. */
-export type Ctx = { b: Business; openBooking: (service?: string) => void; bookingOpen?: boolean | null };
+export type Ctx = { b: Business; openBooking: (service?: string) => void; onHeroReady?: () => void; bookingOpen?: boolean | null };
 export const assetUrl = (slug: string, p: string) => (/^(https?:|\/)/.test(p) ? p : `/tenants/${slug}/${p}`);

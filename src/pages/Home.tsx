@@ -13,7 +13,7 @@ import { useServices } from '../lib/useServices';
 import { useClientMessages } from '../lib/clientLocale';
 import '../lib/install';   // ловит событие установки с самого запуска
 export function Home() {
-  const { b, openBooking } = useOutletContext<Ctx>(); const services = useServices(b);
+  const { b, openBooking, onHeroReady } = useOutletContext<Ctx>(); const services = useServices(b);
   const { m, locale } = useClientMessages();
   const [reviewsShown, setReviewsShown] = useState(6);
   const [reviewsInRange, setReviewsInRange] = useState(false);
@@ -59,7 +59,7 @@ export function Home() {
   }, [photo, gallery.length]);
   return (<div className="page">
     <div className="hero">
-      <TenantImage className="hero-image" src={assetUrl(b.slug, b.images.hero)} alt="" aria-hidden="true" width={1600} height={900} sizes="100vw" priority fetchPriority="high" fit="cover" />
+      <TenantImage className="hero-image" src={assetUrl(b.slug, b.images.hero)} alt="" aria-hidden="true" width={1600} height={900} sizes="100vw" priority fetchPriority="high" fit="cover" onLoad={onHeroReady} />
       <button className="glass-btn" onClick={() => openBooking()}><b>{m.home.book}</b><Arrow /></button></div>
     <div className="namerow"><div><h1>{b.name}</h1><p className="muted">{b.description}</p></div>
       <button className="round" aria-label={m.home.book} onClick={() => openBooking()}><Arrow /></button></div>
