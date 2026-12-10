@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import type { Ctx } from '../lib/tenant';
+import { assetUrl, type Ctx } from '../lib/tenant';
 import { duration, money } from '../lib/format';
 import { Arrow, Car, Drop, Shield, Sparkle } from '../lib/icons';
 import { useServices } from '../lib/useServices';
@@ -8,12 +8,14 @@ import { useFavorites } from '../lib/favorites';
 import { ALL_SERVICES_CATEGORY, filterServices, localizeCategory, serviceCategories } from '../lib/serviceCatalog';
 import { useClientMessages } from '../lib/clientLocale';
 import { ServiceCategoryAccordion } from '../components/ServiceCategoryAccordion';
+import { Sheet } from '../components/Sheet';
 const ICONS = [Drop, Car, Sparkle, Shield];
 export function ServiceList({ limit }: { limit?: number }) {
   const { b, openBooking, bookingOpen } = useOutletContext<Ctx>();
   const { locale, m } = useClientMessages();
   const services = useServices(b); const favorites = useFavorites(b.slug);
   const [onlyFavorites, setOnlyFavorites] = useState(false); const [search, setSearch] = useState(''); const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [details, setDetails] = useState<(typeof services)[number] | null>(null);
   useEffect(() => { setSearch(''); }, [locale]);
   const categories = useMemo(() => serviceCategories(services, locale), [services, locale]);
   useEffect(() => { setExpandedCategory((current) => current && categories.includes(current) ? current : categories[0] ?? null); }, [categories]);
@@ -24,10 +26,12 @@ export function ServiceList({ limit }: { limit?: number }) {
     services: shown.filter((service) => localizeCategory(service.category ?? '', locale) === label),
   })).filter((group) => group.services.length > 0);
   const visibleExpandedCategory = groups.some((group) => group.label === expandedCategory) ? expandedCategory : groups.length === 1 ? groups[0]!.label : null;
+  const exactDetailPhotos = details ? b.gallery.filter((work) => work.caption.trim().toLocaleLowerCase() === details.name.trim().toLocaleLowerCase()) : [];
+  const detailPhotos = exactDetailPhotos.length ? exactDetailPhotos : b.gallery;
   const renderServices = (rows: typeof shown) => rows.map((s, i) => { const Icon = ICONS[i % ICONS.length]!; const saved = favorites.has(s.name); return (
     <div key={s.name} className="svc">
       <span className="sico"><Icon /></span>
-      <button className="service-choice" onClick={() => openBooking(s.name)}>
+      <button className="service-choice" onClick={() => setDetails(s)} aria-label={`${s.name}: подробности`}>
         <span className="service-info"><b>{s.name}</b><span className="muted small">{s.category} · {duration(s.duration_minutes)}</span></span>
         <span className="service-price"><b>{s.price_from ? m.common.from : ''}{money(s.price, b.currency)}</b><span className="muted small">{m.services.book}</span></span>
         <Arrow className="service-arrow" />
@@ -35,6 +39,14 @@ export function ServiceList({ limit }: { limit?: number }) {
       <button className={`favorite-toggle ${saved ? 'is-favorite' : ''}`} type="button" aria-label={saved ? m.services.removeFavorite(s.name) : m.services.addFavorite(s.name)} aria-pressed={saved} onClick={() => favorites.toggle(s.name)}><span aria-hidden="true">{saved ? '♥' : '♡'}</span></button>
     </div>); });
   return (<>
+    {details && <Sheet title={details.name} sub={localizeCategory(details.category ?? '', locale)} onClose={() => setDetails(null)}>
+      <div className="service-details">
+        <div className="service-details-facts"><span>{duration(details.duration_minutes)}</span><span>{localizeCategory(details.category ?? '', locale)}</span></div>
+        {detailPhotos.length > 0 && <section className="service-details-work"><div className="row between"><b>{exactDetailPhotos.length ? 'Примеры этой услуги' : 'Работы студии'}</b><span className="muted small">{detailPhotos.length} фото</span></div><div className="service-details-gallery">{detailPhotos.slice(0, 6).map((work) => <figure key={work.image}><img src={assetUrl(b.slug, work.image)} alt={work.caption || 'Работа студии'} /><figcaption>{work.caption}</figcaption></figure>)}</div></section>}
+        <div className="service-details-price"><span className="muted">Стоимость</span><b>{details.price_from ? m.common.from : ''}{money(details.price, b.currency)}</b></div>
+        <button className="btn" onClick={() => { const name = details.name; setDetails(null); openBooking(name); }}>{m.services.book}</button>
+      </div>
+    </Sheet>}
     {!limit && <>
       {bookingOpen === false && <p className="note" role="status">{m.services.pausedNote}</p>}
       <label className="sr-only" htmlFor={`service-search-${b.slug}`}>{m.services.searchLabel}</label>

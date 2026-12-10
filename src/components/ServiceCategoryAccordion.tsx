@@ -16,10 +16,10 @@ export function ServiceCategoryAccordion({ groups, expanded, onToggle, label }: 
           <button type="button" className="service-category-trigger" aria-expanded={open} aria-controls={panelId} onClick={() => onToggle(group.label)}>
             <span className="service-category-title">{group.label}</span>
             <span className="service-category-count">{group.count}</span>
-            <span className="service-category-chevron" aria-hidden="true">⌄</span>
+            <span className="service-category-chevron" aria-hidden="true" />
           </button>
         </h3>
-        {open && <div className="service-category-panel" id={panelId}>{group.content}</div>}
+        <div className={`service-category-panel${open ? ' is-visible' : ''}`} id={panelId} aria-hidden={!open} inert={!open}>{group.content}</div>
       </section>;
     })}
   </div>;
