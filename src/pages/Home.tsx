@@ -20,7 +20,6 @@ export function Home() {
   const [touchX, setTouchX] = useState<number | null>(null);
   const isAuto = isAutoBusiness(b.business_type);
   const reviews = useQuery({ queryKey: ['public-reviews', b.slug], queryFn: () => owner.publicReviews(b.slug), staleTime: 5 * 60_000 });
-  const img = (p: string) => `url(${assetUrl(b.slug, p)})`;
   const ranges = [...new Set(Object.values(b.hours).filter(Boolean).map((h) => `${h![0]}–${h![1]}`))];
   // «Маршрут» открывает 2ГИС: по ссылке владельца, а без неё по поиску адреса.
   const routeHref = b.route_url && /^https:\/\//.test(b.route_url) ? b.route_url : `https://2gis.ru/search/${encodeURIComponent(b.address)}`;
@@ -42,7 +41,8 @@ export function Home() {
     return () => { document.body.style.overflow = prevOverflow; window.removeEventListener('keydown', onKey); };
   }, [photo, gallery.length]);
   return (<div className="page">
-    <div className="hero" style={{ backgroundImage: img(b.images.hero) }}>
+    <div className="hero">
+      <TenantImage className="hero-image" src={assetUrl(b.slug, b.images.hero)} alt="" aria-hidden="true" width={1600} height={900} sizes="100vw" priority fetchPriority="high" fit="cover" />
       <button className="glass-btn" onClick={() => openBooking()}><b>{m.home.book}</b><Arrow /></button></div>
     <div className="namerow"><div><h1>{b.name}</h1><p className="muted">{b.description}</p></div>
       <button className="round" aria-label={m.home.book} onClick={() => openBooking()}><Arrow /></button></div>
@@ -109,7 +109,7 @@ export function Home() {
         }}>
         <button type="button" className="lightbox-nav" onClick={prevPhoto} aria-label={locale === 'kk' ? 'Алдыңғы фото' : 'Предыдущее фото'}>‹</button>
         <figure className="lightbox-figure">
-          <img className="lightbox-img" src={assetUrl(b.slug, gallery[photo]!.image)} alt={gallery[photo]!.caption || (locale === 'kk' ? 'Студия жұмысының фотосы' : 'Фото работы студии')} decoding="async" />
+          <TenantImage className="lightbox-img" src={assetUrl(b.slug, gallery[photo]!.image)} alt={gallery[photo]!.caption || (locale === 'kk' ? 'Студия жұмысының фотосы' : 'Фото работы студии')} width={2000} height={1400} sizes="100vw" priority />
           {gallery[photo]!.caption && <figcaption className="lightbox-caption">{gallery[photo]!.caption}</figcaption>}
         </figure>
         <button type="button" className="lightbox-nav" onClick={nextPhoto} aria-label={locale === 'kk' ? 'Келесі фото' : 'Следующее фото'}>›</button>

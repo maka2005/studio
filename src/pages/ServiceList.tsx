@@ -9,6 +9,7 @@ import { ALL_SERVICES_CATEGORY, filterServices, localizeCategory, serviceCategor
 import { useClientMessages } from '../lib/clientLocale';
 import { ServiceCategoryAccordion } from '../components/ServiceCategoryAccordion';
 import { Sheet } from '../components/Sheet';
+import { TenantImage } from '../components/TenantImage';
 const ICONS = [Drop, Car, Sparkle, Shield];
 export function ServiceList({ limit }: { limit?: number }) {
   const { b, openBooking, bookingOpen } = useOutletContext<Ctx>();
@@ -42,7 +43,7 @@ export function ServiceList({ limit }: { limit?: number }) {
     {details && <Sheet title={details.name} sub={localizeCategory(details.category ?? '', locale)} onClose={() => setDetails(null)}>
       <div className="service-details">
         <div className="service-details-facts"><span>{duration(details.duration_minutes)}</span><span>{localizeCategory(details.category ?? '', locale)}</span></div>
-        {detailPhotos.length > 0 && <section className="service-details-work"><div className="row between"><b>{exactDetailPhotos.length ? 'Примеры этой услуги' : 'Работы студии'}</b><span className="muted small">{detailPhotos.length} фото</span></div><div className="service-details-gallery">{detailPhotos.slice(0, 6).map((work) => <figure key={work.image}><img src={assetUrl(b.slug, work.image)} alt={work.caption || 'Работа студии'} /><figcaption>{work.caption}</figcaption></figure>)}</div></section>}
+        {detailPhotos.length > 0 && <section className="service-details-work"><div className="row between"><b>{exactDetailPhotos.length ? 'Примеры этой услуги' : 'Работы студии'}</b><span className="muted small">{detailPhotos.length} фото</span></div><div className="service-details-gallery">{detailPhotos.slice(0, 6).map((work) => <figure key={work.image}><TenantImage src={assetUrl(b.slug, work.image)} alt={work.caption || 'Работа студии'} width={480} height={360} sizes="(max-width: 600px) 44vw, 240px" fit="cover" /><figcaption>{work.caption}</figcaption></figure>)}</div></section>}
         <div className="service-details-price"><span className="muted">Стоимость</span><b>{details.price_from ? m.common.from : ''}{money(details.price, b.currency)}</b></div>
         <button className="btn" onClick={() => { const name = details.name; setDetails(null); openBooking(name); }}>{m.services.book}</button>
       </div>
