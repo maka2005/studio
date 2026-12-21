@@ -67,9 +67,12 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
   }, [svcQ.data, servicesUnavailable, initialService]);
   const chosen = serviceIds.map((id) => services.find((s) => s.id === id)).filter((s): s is NonNullable<typeof s> => !!s);
   const totalCents = chosen.reduce((sum, s) => sum + s.price_cents, 0);
-  const toggleService = (id: string) => setServiceIds((prev) =>
-    prev.includes(id) ? prev.filter((item) => item !== id)
-      : prev.length >= 3 ? prev : [...prev, id]);
+  const toggleService = (id: string) => {
+    if (!serviceIds.includes(id) && serviceIds.length >= 3) return;
+    setSlot(null);
+    setServiceIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
+  };
   // Preview of the sequential plan; the database applies the real tenant buffer.
   const plan = (() => {
     if (!slot) return [] as { service: NonNullable<(typeof services)[number]>; start: string; end: string }[];
@@ -185,7 +188,7 @@ export function BookingFlow({ b, initialService, bookingOpen, onClose }: {
           <p className="muted small">{m.booking.selectHint}</p>
           {chosen.length > 0 && <div className="selection-bar">
             <span className="selection-bar__count"><Check size={15} />{m.booking.selected(chosen.length)}</span>
-            <button type="button" className="clear-selection" onClick={() => setServiceIds([])}><Close size={14} />{m.booking.clearSelection}</button>
+            <button type="button" className="clear-selection" onClick={() => { setSlot(null); setServiceIds([]); }}><Close size={14} />{m.booking.clearSelection}</button>
           </div>}
           {filteredServices.length === 0 ? <p className="muted">{m.booking.notFound}</p> : svcCategories.length > 1 ? <ServiceCategoryAccordion label={m.booking.categoriesLabel} groups={serviceGroups.map((group) => ({
             label: group.label,
@@ -246,7 +249,10 @@ function WaitlistForm({ slug, service, day, isAuto, onClose }: { slug: string; s
   const [message, setMessage] = useState<string | null>(null);
   const [doneToken, setDoneToken] = useState<string | null>(null);
   const mut = useMutation({
-    mutationFn: () => joinWaitlist({ slug, service, day, ...form, car: isAuto ? form.car : form.car.trim() || field.empty, consent: LEGAL_VERSION }),
+    mutationFn: () => {
+      if (isAuto && form.car.trim().length < 2) throw new Error('bad_car');
+      return joinWaitlist({ slug, service, day, ...form, car: isAuto ? form.car.trim() : form.car.trim() || field.empty, consent: LEGAL_VERSION });
+    },
     onSuccess: (token) => { saveWaitlistToken(slug, token); setDoneToken(token); setMessage(null); },
     onError: (e: Error) => setMessage(clientErrText(e, m.errors)),
   });
@@ -262,7 +268,8 @@ function WaitlistForm({ slug, service, day, isAuto, onClose }: { slug: string; s
     <input className="field" aria-label={isAuto ? m.waitlistForm.carAutoLabel : m.waitlistForm.carOtherLabel} placeholder={field.placeholder} maxLength={60} value={form.car} onChange={(e) => setForm({ ...form, car: e.target.value })} />
     <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span className="small">{m.waitlistForm.consent} <a href={`/s/${slug}/legal/privacy`} target="_blank" rel="noreferrer">{m.common.privacy}</a></span></label>
     {message && <p className="err small" role="alert">{message}</p>}
+    {isAuto && form.car.trim().length > 0 && form.car.trim().length < 2 && <p className="err small" role="alert">{field.error}</p>}
     {!isFullPhone(form.phone) && form.phone.length > 0 && <p className="muted small">{m.booking.phoneError}</p>}
-    <button className="btn" disabled={mut.isPending || !agree || !form.name.trim() || !isFullPhone(form.phone) || (isAuto && !form.car.trim())} onClick={() => mut.mutate()}>{mut.isPending ? m.waitlistForm.sending : m.waitlistForm.submit}</button>
+    <button className="btn" disabled={mut.isPending || !agree || !form.name.trim() || !isFullPhone(form.phone) || (isAuto && form.car.trim().length < 2)} onClick={() => mut.mutate()}>{mut.isPending ? m.waitlistForm.sending : m.waitlistForm.submit}</button>
   </div>;
 }

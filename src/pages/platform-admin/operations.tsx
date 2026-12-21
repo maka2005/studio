@@ -248,7 +248,7 @@ export function Settings() {
     <>
       <State err={err} loading={loading && !data} />
       <form className="card col pf-form" onSubmit={save}><h2>Настройки</h2>
-      <label className="pf-label">Бесплатный доступ, дней (1–90)<input className="field" type="number" min={1} max={90} value={trial} onChange={(e) => setTrial(e.target.value)} /></label>
+      <label className="pf-label">Бесплатный доступ, дней (1–60)<input className="field" type="number" min={1} max={60} value={trial} onChange={(e) => setTrial(e.target.value)} /></label>
       <label className="pf-label">Grace-период, дней (0–30)<input className="field" type="number" min={0} max={30} value={grace} onChange={(e) => setGrace(e.target.value)} /></label>
       <label className="pf-check"><input type="checkbox" checked={billingEnabled} onChange={(e) => setBillingEnabled(e.target.checked)} /> Принимать оплату за подписки Renvio</label>
       <p className="muted small">Когда выключено, владельцы не могут отправить заявку на оплату, а администраторы — создать счёт или подтвердить платёж. Платежи клиентов внутри организаций не затрагиваются.</p>

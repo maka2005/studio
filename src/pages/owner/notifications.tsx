@@ -36,13 +36,15 @@ export function NotificationTemplates({ b }: { b: Business }) {
   }, [q.data])
 
   const save = useMutation({
-    mutationFn: async (key: string) => {
-      const [audience = '', kind = ''] = key.split(':')
-      const value = draft[key] ?? { body: '', active: false }
-      return owner.upsertNotificationTemplate(b.slug, { kind, audience: audience as 'client' | 'owner', body: value.body.trim(), active: value.active })
+    mutationFn: async (input: { key: string; body?: string; active?: boolean }) => {
+      const [audience = '', kind = ''] = input.key.split(':')
+      const value = draft[input.key] ?? { body: '', active: false }
+      const body = input.body ?? value.body
+      const active = input.active ?? value.active
+      return owner.upsertNotificationTemplate(b.slug, { kind, audience: audience as 'client' | 'owner', body: body.trim(), active })
     },
-    onSuccess: async (_id, key) => {
-      setSaved(key); setMsg(null)
+    onSuccess: async (_id, input) => {
+      setSaved(input.key); setMsg(null)
       await qc.invalidateQueries({ queryKey: ['owner', 'notification-templates', b.slug] })
     },
     onError: (e) => { setSaved(null); setMsg(errText(e)) },
@@ -70,9 +72,9 @@ export function NotificationTemplates({ b }: { b: Business }) {
             <div className="row wrap">
               <button className="btn ghost mini" disabled={save.isPending} onClick={() => {
                 setSaved(null); setDraft((prev) => ({ ...prev, [key]: { body: '', active: false } }))
-                void save.mutate(key)
+                void save.mutate({ key, body: '', active: false })
               }}>Вернуть стандарт</button>
-              <button className="btn mini" disabled={save.isPending || !slot} onClick={() => save.mutate(key)}>Сохранить</button>
+              <button className="btn mini" disabled={save.isPending || !slot} onClick={() => save.mutate({ key })}>Сохранить</button>
             </div>
           </div>
           {saved === key && <p className="muted small" role="status">Шаблон сохранён.</p>}

@@ -106,6 +106,14 @@ async function getTrialDays(admin: ReturnType<typeof createClient>): Promise<num
   return !error && Number.isInteger(n) && n >= 1 && n <= 60 ? n : 14;
 }
 
+// Ранний доступ: пока приём оплат выключен, админка не создаёт/не подтверждает платежи
+// и не выставляет внутренние документы даже в обход скрытых форм интерфейса.
+async function billingEnabled(admin: ReturnType<typeof createClient>): Promise<boolean> {
+  const { data, error } = await admin.from('platform_settings').select('value').eq('key', 'billing_enabled').maybeSingle();
+  if (error) throw error;
+  return (data as { value?: unknown } | null)?.value === true;
+}
+
 // Источник IP для публичных форм. x-client-ip принимается только от нашего прокси (общий секрет), иначе берём IP, который выставляет сам шлюз Supabase.
 const PROXY_SECRET = Deno.env.get('PLATFORM_PROXY_SECRET') ?? '';
 const safeEqual = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
@@ -417,6 +425,9 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
   const uuidOf = (v: unknown) => { const s = str(v, 40); return UUID.test(s) ? s : null; };
 
   try {
+    if (action === 'payment_create' || action === 'payment_confirm' || action === 'billing_document_save') {
+      if (!(await billingEnabled(admin))) return json({ error: 'billing_paused' }, 409);
+    }
     if(action==='business_leads'){
       if(!['owner','support'].includes(role))return json({error:'forbidden'},403);
       const status=str(body.status,20),limit=Math.max(1,Math.min(50,Number(body.limit)||25)),offset=Math.max(0,Number(body.offset)||0);

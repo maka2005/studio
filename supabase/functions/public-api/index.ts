@@ -310,6 +310,8 @@ Deno.serve(withEdgeObservability('public-api', async (req) => {
       if (error) {
         if (error.message.includes('not_found')) return json({ error: 'not_found' }, 404);
         if (error.message.includes('offer_unavailable')) return json({ error: 'offer_unavailable' }, 410);
+        if (error.message.includes('booking_closed')) return json({ error: 'booking_closed' }, 403);
+        if (error.message.includes('past_start')) return json({ error: 'past_start' }, 409);
         if (error.message.includes('slot_taken') || error.message.includes('invalid_slot')) return json({ error: 'slot_taken' }, 409);
         throw error;
       }
