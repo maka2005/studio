@@ -198,8 +198,8 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
     // Если секрет прокси задан, публичные формы принимаются только через /api/platform: прямые вызовы с публичным anon-ключом отклоняются.
     if (PROXY_SECRET && !viaProxy(req)) return json({ error: 'forbidden' }, 403);
     const pre = obj(body.lead);
-    // Ловушка для ботов: скрытое поле заполнено или форма отправлена быстрее 1,5 с — молча «принимаем», ничего не создавая.
-    if (str(pre.hp, 200) !== '' || (typeof pre.elapsedMs === 'number' && pre.elapsedMs < 1500)) return json(ACCEPTED);
+    // Не сообщаем об успехе, если антибот отклонил форму: иначе человек решит, что заявка сохранена.
+    if (str(pre.hp, 200) !== '' || (typeof pre.elapsedMs === 'number' && pre.elapsedMs < 1500)) return json({ error: 'submission_rejected' }, 400);
     const source = clientIp(req);
     const ipKey = await sha256Hex(source);
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -245,13 +245,23 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
     // Демо и подключение: организация создаётся сразу. Если почта уже зарегистрирована, организацию к чужому аккаунту не привязываем — сохраняем обычную заявку.
     const existing = await findUserByEmail(admin, ownerEmail);
     if (existing) {
-      const { error } = await admin.from('platform_business_leads').insert(row);
+      const { data: inserted, error } = await admin.from('platform_business_leads').insert(row).select('id').maybeSingle();
       if (error) { console.error('demo lead save failed:', redact(error.message)); return json({ error: 'temporarily_unavailable' }, 503); }
-      return json(ACCEPTED); // одинаковый ответ для новых и уже зарегистрированных почт — иначе можно перебором узнать, кто в системе
+      if (inserted?.id) await trackLead(String(inserted.id), null, 'lead_submit');
+      // Не раскрываем публичной формой, существует ли аккаунт. При этом заявка сохранена для команды.
+      return json({ ok: true, mode: 'lead' });
     }
     const emailRate = await admin.rpc('consume_platform_rate', { p_scope: 'platform_lead', p_key: `${connect ? 'connect' : 'demo'}:email:${await sha256Hex(ownerEmail)}`, p_limit: 2, p_window: 86400 });
     if (emailRate.error) return json({ error: 'temporarily_unavailable' }, 503);
-    if (emailRate.data !== true) return json(ACCEPTED);
+    if (emailRate.data !== true) {
+      const { data: inserted, error } = await admin.from('platform_business_leads').insert({
+        ...row,
+        comment: `${comment ? `${comment}\n\n` : ''}Автосоздание приостановлено: достигнут дневной лимит выдачи доступа. Требуется обработка командой.`.slice(0, 2000),
+      }).select('id').maybeSingle();
+      if (error) { console.error('email-limited lead save failed:', redact(error.message)); return json({ error: 'temporarily_unavailable' }, 503); }
+      if (inserted?.id) await trackLead(String(inserted.id), null, 'lead_submit');
+      return json({ ok: true, mode: 'lead' });
+    }
 
     const planCode = chosen ? chosen.code : (plan.toUpperCase() === 'PRO' ? 'PRO' : 'START');
     const created = await admin.auth.admin.createUser({ email: ownerEmail, email_confirm: true, user_metadata: { full_name: ownerName } });
@@ -320,14 +330,15 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
           comment: `Самостоятельное подключение. Тариф ${chosen.name}, пробный период ${TRIAL_DAYS_CONNECT} дн. до ${trialEndsAt?.slice(0, 10)}. К оплате после пробного периода: ${fmtKzt(chosen.price_kzt)} за ${chosen.period_months} мес. Связаться для оплаты. ${comment}`.trim().slice(0, 2000) }
       : { ...row, status: 'demo', tenant_id: result.tenant_id, tenant_slug: result.slug };
     const { data: insertedLead, error: leadError } = await admin.from('platform_business_leads').insert(leadRow).select('id').maybeSingle();
-    if (leadError) console.error('demo lead record failed:', leadError.message);
+    if (leadError) { console.error('demo lead record failed:', redact(leadError.message)); return json({ error: 'lead_record_failed', slug: result.slug, mode: connect ? 'connect' : 'demo', invite_sent: !invite.error }, 500); }
     if (insertedLead?.id) {
       await trackLead(String(insertedLead.id), result.tenant_id ?? null, 'lead_submit');
       // Демо и так считается клиентским demo_start; connect — только реальное подключение сервиса.
       if (connect) await trackLead(String(insertedLead.id), result.tenant_id ?? null, 'connect');
     }
     await admin.rpc('platform_log', { p_actor: null, p_action: connect ? 'connect.self_signup' : 'demo.self_signup', p_tenant: result.tenant_id, p_payload: { slug: result.slug, plan: planCode, owner_email: ownerEmail } });
-    return json(ACCEPTED);
+    return json({ ok: true, mode: connect ? 'connect' : 'demo', slug: result.slug, invite_sent: !invite.error,
+      ...(connect && chosen ? { plan_name: chosen.name, price_kzt: chosen.price_kzt, period_months: chosen.period_months, trial_days: TRIAL_DAYS_CONNECT, trial_ends_at: trialEndsAt } : {}) });
   }
 
   if (action === 'public_plans') {
