@@ -266,7 +266,6 @@ function BookingCard({ b, d, readyAt, m, index, total, showVisitNotifications, a
       {note && <p className="note" role="status">{note}</p>}
 
       {(d.status === 'done' || d.status === 'cancelled') && <button className="btn ghost" onClick={() => openBooking(d.service_id)}>{m.my.bookAgain}</button>}
-      {d.status === 'done' && new Date(d.starts_at).getTime() > Date.now() && <p className="muted small">{m.my.reviewLater}</p>}
       {d.status === 'done' && new Date(d.starts_at).getTime() <= Date.now() && !d.reviewed && !reviewSaved && <div className="card col">
         <b>{m.my.reviewTitle}</b>
         <div className="row" role="group" aria-label={m.my.reviewTitle}>
