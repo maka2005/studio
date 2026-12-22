@@ -508,6 +508,19 @@ async function handler(req, res) {
 
         const recordId = args.p_booking || args.p_id;
         if (!args.p_slug) {
+          if (body.fn === 'owner_waitlist_status' || body.fn === 'owner_telegram_unlink') {
+            const lookupFn = body.fn === 'owner_waitlist_status' ? 'owner_waitlist' : 'owner_telegram_links';
+            const lookup = await supabaseFetch(
+              cfg.url, cfg.anon, session.access,
+              `/rest/v1/rpc/${lookupFn}`,
+              { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_slug: impersonation.tenant_slug }) }
+            );
+            const rows = await lookup.json().catch(() => []);
+            if (!lookup.ok || !Array.isArray(rows) || !rows.some((row) => row.id === recordId)) {
+              return send(res, 403, { error: 'forbidden' });
+            }
+          } else {
           const table = scopedTables[body.fn];
           if (!table || !recordId) {
             return send(res, 403, { error: 'forbidden' });
@@ -527,6 +540,7 @@ async function handler(req, res) {
             !rows.some((row) => row.tenant_id === impersonation.tenant_id)
           ) {
             return send(res, 403, { error: 'forbidden' });
+          }
           }
         }
       }

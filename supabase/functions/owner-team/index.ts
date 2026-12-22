@@ -50,6 +50,11 @@ Deno.serve(withEdgeObservability('owner-team', async (req) => {
    if(failedAuditError)console.error('password reset failure audit failed:',failedAuditError.message);
    return json(req,{error:'operation_failed'},502);
   }
+  const {error:sessionError}=await admin.rpc('owner_team_revoke_sessions',{p_user:id});
+  if(sessionError){
+   console.error('team password reset session revocation failed:',{user_id:id,message:sessionError.message});
+   return json(req,{error:'session_revocation_failed'},502);
+  }
   const {error:completeAuditError}=await admin.rpc('owner_team_password_reset_audit',{p_slug:slug,p_actor:user.id,p_user:id,p_status:'completed'});
   if(completeAuditError)console.error('password reset completion audit failed:',completeAuditError.message);
   return json(req,{ok:true,temporary_password:temporaryPassword,audit_pending:!!completeAuditError});

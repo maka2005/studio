@@ -1,9 +1,11 @@
 # DB-backed cross-tenant tests
 
-`isolation.sql` is a pgTAP suite (T1–T7) for the security boundaries that cannot be
+`isolation.sql` is a pgTAP suite (T1–T10) for the security boundaries that cannot be
 verified with TypeScript contract tests: RPC grants, inactive platform admins,
 schedule helpers, RLS between tenants, owner RPC tenant checks, subscription
-`nonrenew_at`, and media upload prefixes.
+`nonrenew_at`, media upload prefixes, and customer erasure/retention of linked
+push, Telegram, review, waitlist, and notification data, plus owner settings JSON
+validation and SEO persistence.
 
 **Never run these tests against production.** Use a disposable Supabase branch
 with the full migration history applied. The suite rolls back its own fixtures,

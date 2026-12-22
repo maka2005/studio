@@ -492,7 +492,10 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
       const payload={title:str(item.title,180),body:str(item.body,5000),audience:item.audience==='selected'?'selected':'all',
         tenant_ids:Array.isArray(item.tenant_ids)?item.tenant_ids.filter((v)=>uuidOf(v)).slice(0,500):[],
         starts_at:str(item.starts_at,50)||new Date().toISOString(),ends_at:str(item.ends_at,50)||null,is_active:item.is_active!==false,created_by:actor};
-      if(payload.title.length<3||!payload.body|| (payload.audience==='selected'&&!payload.tenant_ids.length))return json({error:'bad_request'},400);
+      const startMs=Date.parse(payload.starts_at),endMs=payload.ends_at===null?null:Date.parse(payload.ends_at);
+      const isoDate=(value:string)=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value));
+      if(payload.title.length<3||!payload.body||(payload.audience==='selected'&&!payload.tenant_ids.length)||!isoDate(payload.starts_at)
+        ||(payload.ends_at!==null&&(!isoDate(payload.ends_at)||endMs!<=startMs)))return json({error:'bad_request'},400);
       const query=id?admin.from('platform_announcements').update(payload).eq('id',id):admin.from('platform_announcements').insert(payload);
       const {error}=await query;if(error)throw error;
       await admin.rpc('platform_log',{p_actor:actor,p_action:'announcement.save',p_tenant:null,p_payload:{audience:payload.audience}});
@@ -633,7 +636,7 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
       if (error) return json({ error: 'operation_failed' }, 500);
       const data = await Promise.all((rows ?? []).map(async (row) => {
         const result = await admin.auth.admin.getUserById(row.user_id);
-        return { ...row, email: result.data.user?.email ?? '' };
+        return { ...row, email: result.data.user?.email ?? '', is_self: row.user_id === actor };
       }));
       return json({ ok: true, data });
     }
@@ -657,7 +660,8 @@ Deno.serve(withEdgeObservability('platform-admin', async (req, { requestId }) =>
         await admin.rpc('platform_log', { p_actor: actor, p_action: 'admin.add', p_tenant: null, p_payload: { target_user_id: target.id, target_email: email, role: targetRole, created, invite_sent: inviteSent } });
         return json({ ok: true, created, invite_sent: inviteSent });
       }
-      if (!UUID.test(targetId) || targetId === actor) return json({ error: 'bad_request' }, 400);
+      if (!UUID.test(targetId)) return json({ error: 'bad_request' }, 400);
+      if (targetId === actor) return json({ error: 'self_action_forbidden' }, 400);
       const targetUser = await admin.auth.admin.getUserById(targetId);
       const targetEmail = targetUser.data.user?.email ?? '';
       if (action === 'admin_update') {

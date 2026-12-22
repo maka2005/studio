@@ -44,7 +44,7 @@ export function useAct(onDone: () => void, close?: () => void) {
     },
     onError: (e) => setMsg(errText(e)),
   })
-  return { run: (f: () => Promise<unknown>) => m.mutate(f), busy: m.isPending, msg }
+  return { run: (f: () => Promise<unknown>) => m.mutate(f), runAsync: (f: () => Promise<unknown>) => m.mutateAsync(f), busy: m.isPending, msg }
 }
 
 export function downloadCsv(fileName:string, rows:unknown[][]) {

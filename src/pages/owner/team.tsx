@@ -5,6 +5,7 @@ import { errText } from '../../lib/api'
 import { fromZonedTime } from 'date-fns-tz'
 import type { Business } from '../../lib/tenant'
 import { businessTerms, isAutoBusiness } from '../../lib/businessTypes'
+import { useOwnerSaveAction } from './save-dock.context'
 
 export function TeamAccess({ b, canManageManagers = true }: { b: Business; canManageManagers?: boolean }) {
   const isAuto = isAutoBusiness(b.business_type)
@@ -18,6 +19,8 @@ export function TeamAccess({ b, canManageManagers = true }: { b: Business; canMa
   const save=useMutation({mutationFn:(x:{user_id:string;role:'manager'|'staff';resource_id:string|null})=>owner.team(b.slug,'set_role',x),onSuccess:()=>{setNotice('Доступ обновлён.');refresh()},onError:e=>setNotice(errText(e))});
   const remove=useMutation({mutationFn:(id:string)=>owner.team(b.slug,'remove',{user_id:id}),onSuccess:()=>{setNotice('Доступ сотрудника отозван.');refresh()},onError:e=>setNotice(errText(e))});
   const reset=useMutation({mutationFn:(id:string)=>owner.teamAction(b.slug,'reset_password',{user_id:id}),onSuccess:(data, id)=>{const member=people.data?.members.find(x=>x.user_id===id);if(data.temporary_password&&member)setCredentials({email:member.email,password:data.temporary_password});setNotice(data.audit_pending?'Пароль изменён. Событие аудита ожидает записи; сообщите администратору.':'Создан новый временный пароль. Старый пароль больше не действует.')},onError:e=>setNotice(errText(e))});
+  const createDirty=!!email.trim()
+  useOwnerSaveAction(`team-create:${b.slug}`,'Новый доступ сотрудника',createDirty,create.isPending,()=>create.mutateAsync(),JSON.stringify([email,role,resource]),(raw)=>{try{const [draftEmail,draftRole,draftResource]=JSON.parse(raw) as [string,'manager'|'staff',string];setEmail(draftEmail);setRole(draftRole);setResource(draftResource)}catch{/* discard malformed local draft */}},!!email.trim()&&(role!=='staff'||!!resource))
   return <div className="col"><div className="admin-subheading"><div><h2>Доступ сотрудников</h2><p className="muted small">Сотрудник входит по почте и паролю. Система не отправляет письма и коды.</p></div></div>
     <div className="card col"><b>Добавить сотрудника</b><label className="muted small">Почта сотрудника</label><input className="field" type="email" autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/>
       <label className="muted small">Роль</label><select className="field" value={role} onChange={e=>setRole(e.target.value as 'manager'|'staff')}><option value="staff">{isAuto ? 'Сотрудник — только свой пост и записи' : `Сотрудник — только свои записи${resourceName === 'мастер' ? ' и график' : ''}`}</option>{canManageManagers&&<option value="manager">Менеджер — записи и рабочие разделы</option>}</select>
@@ -27,12 +30,17 @@ export function TeamAccess({ b, canManageManagers = true }: { b: Business; canMa
       <button className="btn mini" disabled={create.isPending||!email.trim()||(role==='staff'&&!resource)} onClick={()=>{setNotice('');setCredentials(null);create.mutate()}}>{create.isPending?'Создаём аккаунт…':'Создать доступ'}</button>
     </div>
     <div className="admin-list-heading"><div><h2>Сотрудники</h2></div><button className="btn ghost mini" onClick={refresh}>Обновить</button></div>
-    {people.isPending?<p className="muted">Загружаем…</p>:people.isError?<p className="err">Не удалось загрузить сотрудников. <button className="link" onClick={()=>void people.refetch()}>Повторить</button></p>:(people.data?.members??[]).length===0?<p className="muted">Пока нет добавленных сотрудников.</p>:(people.data?.members??[]).map(m=><TeamMemberRow key={m.user_id} member={m} resources={resources.data??[]} canManageManagers={canManageManagers} resourceLabel={resourceName} onSave={x=>save.mutate(x)} onRemove={()=>{if(window.confirm(`Отозвать доступ для ${m.email}?`))remove.mutate(m.user_id)}} onReset={()=>reset.mutate(m.user_id)} busy={save.isPending||remove.isPending||reset.isPending}/>)}
+    {people.isPending?<p className="muted">Загружаем…</p>:people.isError?<p className="err">Не удалось загрузить сотрудников. <button className="link" onClick={()=>void people.refetch()}>Повторить</button></p>:(people.data?.members??[]).length===0?<p className="muted">Пока нет добавленных сотрудников.</p>:(people.data?.members??[]).map(m=><TeamMemberRow key={m.user_id} member={m} resources={resources.data??[]} canManageManagers={canManageManagers} resourceLabel={resourceName} onSave={x=>save.mutateAsync(x)} onRemove={()=>{if(window.confirm(`Отозвать доступ для ${m.email}?`))remove.mutate(m.user_id)}} onReset={()=>reset.mutate(m.user_id)} busy={save.isPending||remove.isPending||reset.isPending}/>)}
   </div>
 }
 function TeamMemberRow({member,resources,onSave,onRemove,onReset,canManageManagers,busy,resourceLabel}:{member:{user_id:string;email:string;role:'manager'|'staff';resource_id:string|null;resource_name:string|null};resources:{id:string;name:string}[];onSave:(x:{user_id:string;role:'manager'|'staff';resource_id:string|null})=>void;onRemove:()=>void;onReset:()=>void;canManageManagers:boolean;busy:boolean;resourceLabel:string}){
   const [role,setRole]=useState(member.role);const [resource,setResource]=useState(member.resource_id??'');
-  return <div className="card col"><b>{member.email}</b><div className="row wrap"><select className="field" value={role} onChange={e=>setRole(e.target.value as 'manager'|'staff')}><option value="staff">Сотрудник</option>{canManageManagers&&<option value="manager">Менеджер</option>}</select>{role==='staff'&&<select className="field" value={resource} onChange={e=>setResource(e.target.value)}><option value="">Выберите {resourceLabel}</option>{resources.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>}<button className="btn ghost mini" disabled={busy||(role==='staff'&&!resource)} onClick={()=>onSave({user_id:member.user_id,role,resource_id:role==='staff'?resource:null})}>Сохранить</button><button className="btn ghost mini" disabled={busy} onClick={onReset}>Выдать новый пароль</button><button className="btn danger mini" disabled={busy} onClick={onRemove}>Отозвать доступ</button></div></div>
+  const [savedDraft,setSavedDraft]=useState(()=>JSON.stringify([member.role,member.role==='staff'?member.resource_id??'':'']));
+  const activeResource=role==='staff'?resource:''
+  const dirty=JSON.stringify([role,activeResource])!==savedDraft;
+  const saveMember=async()=>{await onSave({user_id:member.user_id,role,resource_id:role==='staff'?resource:null});setSavedDraft(JSON.stringify([role,activeResource]))};
+  useOwnerSaveAction(`team-member:${member.user_id}`,`Доступ: ${member.email}`,dirty,busy,saveMember,JSON.stringify([role,resource]),(raw)=>{try{const [draftRole,draftResource]=JSON.parse(raw) as ['manager'|'staff',string];setRole(draftRole);setResource(draftResource)}catch{/* discard malformed local draft */}},!(role==='staff'&&!resource));
+  return <div className="card col"><b>{member.email}</b><div className="row wrap"><select className="field" value={role} onChange={e=>setRole(e.target.value as 'manager'|'staff')}><option value="staff">Сотрудник</option>{canManageManagers&&<option value="manager">Менеджер</option>}</select>{role==='staff'&&<select className="field" value={resource} onChange={e=>setResource(e.target.value)}><option value="">Выберите {resourceLabel}</option>{resources.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>}<button className="btn ghost mini" disabled={busy||(role==='staff'&&!resource)||!dirty} onClick={()=>void saveMember()}>Сохранить</button><button className="btn ghost mini" disabled={busy} onClick={onReset}>Выдать новый пароль</button><button className="btn danger mini" disabled={busy} onClick={onRemove}>Отозвать доступ</button></div></div>
 }
 
 export function TeamResources({b}:{b:Business}) {
@@ -49,6 +57,7 @@ export function TeamResources({b}:{b:Business}) {
   const [blockOk,setBlockOk]=useState(false);
   const refresh=()=>{void qc.invalidateQueries({queryKey:['owner','resources',b.slug]});void qc.invalidateQueries({queryKey:['owner','bookings',b.slug]});void qc.invalidateQueries({queryKey:['owner','report-bookings',b.slug]});void qc.invalidateQueries({queryKey:['slots',b.slug]})};
   const add=useMutation({mutationFn:()=>owner.upsertResource(b.slug,null,name.trim()),onSuccess:()=>{setName('');setMsg(null);setSaved(true);refresh()},onError:e=>{setSaved(false);setMsg(errText(e))}});
+  useOwnerSaveAction(`resource-create:${b.slug}`,'Новое рабочее место',!!name.trim(),add.isPending,()=>add.mutateAsync(),name,(raw)=>setName(raw),!!name.trim())
   const block=useMutation({mutationFn:()=>{
     if(!blockResource||!blockFrom||!blockTo) throw new Error('bad_range');
     const start=fromZonedTime(blockFrom,b.timezone).toISOString();
@@ -88,7 +97,11 @@ export function TeamResources({b}:{b:Business}) {
 function TeamResourceRow({b,resource,onSaved}:{b:Business;resource:{id:string;name:string};onSaved:()=>void}) {
   const [name,setName]=useState(resource.name);const [msg,setMsg]=useState<string|null>(null);
   const save=useMutation({mutationFn:()=>owner.upsertResource(b.slug,resource.id,name.trim()),onSuccess:()=>{setMsg(null);onSaved()},onError:e=>setMsg(errText(e))});
+  const [savedName,setSavedName]=useState(resource.name)
+  const dirty=name.trim()!==savedName
+  const saveName=async()=>{await save.mutateAsync();setSavedName(name.trim())}
   const remove=useMutation({mutationFn:()=>owner.deleteResource(b.slug,resource.id),onSuccess:()=>{setMsg(null);onSaved()},onError:e=>setMsg(errText(e))});
-  return <div className="card col"><div className="row wrap"><input className="field" aria-label="Название рабочего ресурса" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/><button className="btn ghost mini" disabled={save.isPending||name.trim()===resource.name||!name.trim()} onClick={()=>save.mutate()}>{save.isPending?'Сохраняем…':'Сохранить'}</button><button className="btn ghost mini" disabled={remove.isPending} onClick={()=>{if(window.confirm(`Удалить «${resource.name}»?`))remove.mutate()}}>{remove.isPending?'Удаляем…':'Удалить'}</button></div>{msg&&<p className="err small" role="alert">{msg}</p>}</div>
+  useOwnerSaveAction(`resource:${b.slug}:${resource.id}`,`Рабочее место: ${name || 'без названия'}`,dirty,save.isPending,saveName,name,(raw)=>setName(raw),!!name.trim())
+  return <div className="card col"><div className="row wrap"><input className="field" aria-label="Название рабочего ресурса" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/><button className="btn ghost mini" disabled={save.isPending||!dirty||!name.trim()} onClick={()=>void saveName()}>{save.isPending?'Сохраняем…':'Сохранить'}</button><button className="btn ghost mini" disabled={remove.isPending} onClick={()=>{if(window.confirm(`Удалить «${resource.name}»?`))remove.mutate()}}>{remove.isPending?'Удаляем…':'Удалить'}</button></div>{msg&&<p className="err small" role="alert">{msg}</p>}</div>
 }
 

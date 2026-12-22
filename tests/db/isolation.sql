@@ -1,4 +1,4 @@
--- DB-backed cross-tenant isolation tests (pgTAP style), T1-T7.
+-- DB-backed cross-tenant and customer-erasure tests (pgTAP style), T1–T8.
 -- NEVER run this file against production. Run it only on a disposable
 -- Supabase branch with all migrations applied (see tests/db/README.md).
 --
@@ -90,8 +90,8 @@ values
   ('00000000-0000-0000-0000-0000000f0002'::uuid, '00000000-0000-0000-0000-0000000b0002'::uuid,
    '00000000-0000-0000-0000-0000000e0002'::uuid, 20000, 'payment');
 
--- 30 assertions: T1=7, T2=3, T3=3, T4=6, T5=4, T6=4, T7=3.
-select plan(30);
+-- 53 assertions: T1=7, T2=3, T3=3, T4=6, T5=4, T6=4, T7=3, T8=9, T9=7, T10=7.
+select plan(53);
 
 -- pgTAP keeps intermediate results in a temp table. Roles used below need
 -- access to it, otherwise ok()/throws_ok() cannot record their own results.
@@ -318,6 +318,241 @@ select ok(
 select ok(
   not public.media_ok('not-a-uuid/hero.png'),
   'T7.3 non-uuid media prefix is rejected'
+);
+
+-- ------------------------------ T8: customer erasure removes linked PII
+reset role;
+set local role service_role;
+set search_path to public, extensions, pg_temp;
+
+insert into public.booking_reviews(id, tenant_id, booking_id, rating, comment, published)
+values (
+  '00000000-0000-0000-0000-000000120001'::uuid,
+  '00000000-0000-0000-0000-0000000b0001'::uuid,
+  '00000000-0000-0000-0000-0000000e0001'::uuid,
+  5, 'DB test customer comment', true
+);
+insert into public.push_subscriptions(id, tenant_id, subject_hash, endpoint, p256dh, auth)
+values (
+  '00000000-0000-0000-0000-000000120002'::uuid,
+  '00000000-0000-0000-0000-0000000b0001'::uuid,
+  encode(decode(md5('dbtest-iso-a'), 'hex'), 'hex'),
+  'https://push.example.invalid/dbtest-iso-a', 'dbtest-p256dh', 'dbtest-auth'
+);
+insert into public.booking_telegram_link_codes(code_hash, tenant_id, booking_id, consent_at, consent_version, expires_at)
+values (
+  digest('dbtest-customer-telegram-code', 'sha256'),
+  '00000000-0000-0000-0000-0000000b0001'::uuid,
+  '00000000-0000-0000-0000-0000000e0001'::uuid,
+  now(), 'dbtest-v1', now() + interval '10 minutes'
+);
+insert into public.booking_telegram_links(tenant_id, booking_id, chat_id, consent_at, consent_version)
+values (
+  '00000000-0000-0000-0000-0000000b0001'::uuid,
+  '00000000-0000-0000-0000-0000000e0001'::uuid,
+  99120001, now(), 'dbtest-v1'
+);
+insert into public.waitlist(id, tenant_id, service_id, preferred_day, customer_name, customer_phone, car, consent_version)
+values (
+  '00000000-0000-0000-0000-000000120003'::uuid,
+  '00000000-0000-0000-0000-0000000b0001'::uuid,
+  '00000000-0000-0000-0000-0000000d0001'::uuid,
+  current_date + 2, 'DB test A', '+7 000 000 00 01', 'CARA', 'dbtest-v1'
+);
+insert into public.notification_jobs(tenant_id, kind, booking_id, dedupe_key, payload)
+values
+  ('00000000-0000-0000-0000-0000000b0001'::uuid, 'booking_created',
+   '00000000-0000-0000-0000-0000000e0001'::uuid, 'dbtest-erase-booking-job',
+   '{"name":"DB test A","phone":"+70000000001","car":"CARA"}'::jsonb),
+  ('00000000-0000-0000-0000-0000000b0001'::uuid, 'waitlist_interest', null,
+   'dbtest-erase-waitlist-job',
+   '{"name":"DB test A","phone":"+7 000 000 00 01","car":"CARA"}'::jsonb);
+
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000a0001', true);
+set local role authenticated;
+set search_path to public, extensions, pg_temp;
+
+select lives_ok(
+  $sql$select public.owner_erase_customer('00000000-0000-0000-0000-0000000e0001'::uuid)$sql$,
+  'T8.1 owner erasure completes for own booking'
+);
+select is(
+  (select customer_name || ':' || customer_phone || ':' || car from public.bookings
+   where id = '00000000-0000-0000-0000-0000000e0001'::uuid),
+  'Удалено::Удалено',
+  'T8.2 booking identity and contact fields are anonymized'
+);
+select is(
+  (select count(*)::bigint from public.booking_reviews where booking_id = '00000000-0000-0000-0000-0000000e0001'::uuid),
+  0::bigint,
+  'T8.3 customer review is deleted'
+);
+select is(
+  (select count(*)::bigint from public.waitlist where id = '00000000-0000-0000-0000-000000120003'::uuid),
+  0::bigint,
+  'T8.4 customer waitlist entry is deleted'
+);
+select is(
+  (select count(*)::bigint from public.push_subscriptions where id = '00000000-0000-0000-0000-000000120002'::uuid),
+  0::bigint,
+  'T8.5 push subscription tied to the booking token is deleted'
+);
+select is(
+  (select count(*)::bigint from public.booking_telegram_link_codes where booking_id = '00000000-0000-0000-0000-0000000e0001'::uuid),
+  0::bigint,
+  'T8.6 Telegram link codes are deleted'
+);
+select is(
+  (select count(*)::bigint from public.booking_telegram_links where booking_id = '00000000-0000-0000-0000-0000000e0001'::uuid),
+  0::bigint,
+  'T8.7 Telegram customer link is deleted'
+);
+select is(
+  (select count(*)::bigint from public.notification_jobs
+   where dedupe_key in ('dbtest-erase-booking-job', 'dbtest-erase-waitlist-job')),
+  0::bigint,
+  'T8.8 booking and legacy waitlist notification payloads are deleted'
+);
+select is(
+  (select customer_name from public.bookings where id = '00000000-0000-0000-0000-0000000e0002'::uuid),
+  'DB test B',
+  'T8.9 another tenant customer is untouched'
+);
+
+-- ------------------------ T9: retention uses the same linked-data cleanup
+reset role;
+set local role service_role;
+set search_path to public, extensions, pg_temp;
+
+update public.tenants
+set config = jsonb_set(config, '{legal}', '{"retention_days":1}'::jsonb, true)
+where id = '00000000-0000-0000-0000-0000000b0002'::uuid;
+update public.bookings
+set starts_at = now() - interval '2 days', ends_at = now() - interval '2 days' + interval '1 hour'
+where id = '00000000-0000-0000-0000-0000000e0002'::uuid;
+insert into public.booking_reviews(id, tenant_id, booking_id, rating, comment, published)
+values (
+  '00000000-0000-0000-0000-000000120004'::uuid,
+  '00000000-0000-0000-0000-0000000b0002'::uuid,
+  '00000000-0000-0000-0000-0000000e0002'::uuid,
+  4, 'Expired DB test customer comment', false
+);
+insert into public.push_subscriptions(id, tenant_id, subject_hash, endpoint, p256dh, auth)
+values (
+  '00000000-0000-0000-0000-000000120005'::uuid,
+  '00000000-0000-0000-0000-0000000b0002'::uuid,
+  encode(decode(md5('dbtest-iso-b'), 'hex'), 'hex'),
+  'https://push.example.invalid/dbtest-iso-b', 'dbtest-p256dh-b', 'dbtest-auth-b'
+);
+insert into public.booking_telegram_link_codes(code_hash, tenant_id, booking_id, consent_at, consent_version, expires_at)
+values (
+  digest('dbtest-expired-customer-telegram-code', 'sha256'),
+  '00000000-0000-0000-0000-0000000b0002'::uuid,
+  '00000000-0000-0000-0000-0000000e0002'::uuid,
+  now(), 'dbtest-v1', now() + interval '10 minutes'
+);
+insert into public.booking_telegram_links(tenant_id, booking_id, chat_id, consent_at, consent_version)
+values (
+  '00000000-0000-0000-0000-0000000b0002'::uuid,
+  '00000000-0000-0000-0000-0000000e0002'::uuid,
+  99120002, now(), 'dbtest-v1'
+);
+insert into public.waitlist(id, tenant_id, service_id, preferred_day, customer_name, customer_phone, car, consent_version, created_at)
+values (
+  '00000000-0000-0000-0000-000000120006'::uuid,
+  '00000000-0000-0000-0000-0000000b0002'::uuid,
+  '00000000-0000-0000-0000-0000000d0002'::uuid,
+  current_date - 2, 'DB test B', '+70000000002', 'CARB', 'dbtest-v1', now() - interval '2 days'
+);
+insert into public.notification_jobs(tenant_id, kind, booking_id, dedupe_key, payload)
+values
+  ('00000000-0000-0000-0000-0000000b0002'::uuid, 'booking_created',
+   '00000000-0000-0000-0000-0000000e0002'::uuid, 'dbtest-retention-booking-job',
+   '{"name":"DB test B","phone":"+70000000002","car":"CARB"}'::jsonb),
+  ('00000000-0000-0000-0000-0000000b0002'::uuid, 'waitlist_interest', null,
+   'dbtest-retention-waitlist-job',
+   '{"waitlist_id":"00000000-0000-0000-0000-000000120006","name":"DB test B","phone":"+70000000002"}'::jsonb);
+
+select public.cleanup_expired_customer_data();
+
+select is(
+  (select customer_name || ':' || customer_phone || ':' || car from public.bookings
+   where id = '00000000-0000-0000-0000-0000000e0002'::uuid),
+  'Удалено::Удалено',
+  'T9.1 retention anonymizes expired booking identity'
+);
+select is(
+  (select comment from public.booking_reviews where id = '00000000-0000-0000-0000-000000120004'::uuid),
+  '',
+  'T9.2 retention scrubs review text'
+);
+select is(
+  (select count(*)::bigint from public.push_subscriptions where id = '00000000-0000-0000-0000-000000120005'::uuid),
+  0::bigint,
+  'T9.3 retention deletes push subscription'
+);
+select is(
+  (select count(*)::bigint from public.booking_telegram_link_codes where booking_id = '00000000-0000-0000-0000-0000000e0002'::uuid),
+  0::bigint,
+  'T9.4 retention deletes Telegram link code'
+);
+select is(
+  (select count(*)::bigint from public.booking_telegram_links where booking_id = '00000000-0000-0000-0000-0000000e0002'::uuid),
+  0::bigint,
+  'T9.5 retention deletes Telegram customer link'
+);
+select is(
+  (select count(*)::bigint from public.waitlist where id = '00000000-0000-0000-0000-000000120006'::uuid),
+  0::bigint,
+  'T9.6 retention deletes expired waitlist entry'
+);
+select is(
+  (select count(*)::bigint from public.notification_jobs
+   where dedupe_key in ('dbtest-retention-booking-job', 'dbtest-retention-waitlist-job')),
+  0::bigint,
+  'T9.7 retention deletes linked notification payloads'
+);
+
+-- ----------------------------- T10: owner JSON settings are validated
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000a0001', true);
+set local role authenticated;
+set search_path to public, extensions, pg_temp;
+
+select throws_ok(
+  $sql$select public.owner_update_settings('dbtest-iso-a', '{"hours":{"mon":["bad","14:00"]}}'::jsonb, '{}'::jsonb)$sql$,
+  'P0001', 'bad_config',
+  'T10.1 malformed working hours are rejected'
+);
+select throws_ok(
+  $sql$select public.owner_update_settings('dbtest-iso-a', '{}'::jsonb, '{"breaks":{"mon":[["bad","14:00"]]}}'::jsonb)$sql$,
+  'P0001', 'bad_config',
+  'T10.2 malformed breaks are rejected atomically'
+);
+select throws_ok(
+  $sql$select public.owner_update_schedule_settings('dbtest-iso-a', '{"breaks":{"mon":[["13:00","bad"]]}}'::jsonb)$sql$,
+  'P0001', 'bad_config',
+  'T10.3 standalone schedule RPC rejects malformed breaks'
+);
+select throws_ok(
+  $sql$select public.owner_update_config('dbtest-iso-a', '{"cards":{"booking":{"title":42,"text":"ok"}}}'::jsonb)$sql$,
+  'P0001', 'bad_config',
+  'T10.4 malformed card JSON is rejected'
+);
+select throws_ok(
+  $sql$select public.owner_update_config('dbtest-iso-a', '{"phone":123}'::jsonb)$sql$,
+  'P0001', 'bad_config',
+  'T10.5 non-string phone is rejected'
+);
+select lives_ok(
+  $sql$select public.owner_update_config('dbtest-iso-a', '{"seo":{"title":"DB validated title","description":"ok","social_image":""}}'::jsonb)$sql$,
+  'T10.6 owner_update_config accepts a valid SEO patch'
+);
+select is(
+  (select config->'seo'->>'title' from public.tenants where slug = 'dbtest-iso-a'),
+  'DB validated title',
+  'T10.7 owner_update_config persists SEO instead of dropping it'
 );
 
 -- --------------------------------------------------------------- teardown

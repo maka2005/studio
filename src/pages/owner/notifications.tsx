@@ -4,6 +4,7 @@ import { formatInTimeZone } from 'date-fns-tz'
 import { ru } from 'date-fns/locale'
 import { errText, owner } from '../../lib/api'
 import type { Business } from '../../lib/tenant'
+import { useOwnerSaveAction } from './save-dock.context'
 
 const KINDS: [string, string][] = [
   ['booking_created', 'Новая запись'],
@@ -32,7 +33,7 @@ export function NotificationTemplates({ b }: { b: Business }) {
     if (!q.data) return
     const next: Record<string, { body: string; active: boolean }> = {}
     for (const t of q.data) next[`${t.audience}:${t.kind}`] = { body: t.body ?? '', active: t.is_active }
-    setDraft(next)
+    setDraft((current) => Object.keys(current).length ? current : next)
   }, [q.data])
 
   const save = useMutation({
@@ -48,6 +49,18 @@ export function NotificationTemplates({ b }: { b: Business }) {
       await qc.invalidateQueries({ queryKey: ['owner', 'notification-templates', b.slug] })
     },
     onError: (e) => { setSaved(null); setMsg(errText(e)) },
+  })
+
+  const dirtyKeys = AUDIENCE.flatMap(([audience]) => KINDS.map(([kind]) => `${audience}:${kind}`)).filter((key) => {
+    const [audience, kind] = key.split(':')
+    const slot = q.data?.find((t) => t.audience === audience && t.kind === kind)
+    const value = draft[key] ?? { body: '', active: false }
+    return !!slot && (value.body !== (slot.body ?? '') || value.active !== slot.is_active)
+  })
+  useOwnerSaveAction(`notification-templates:${b.slug}`, dirtyKeys.length === 1 ? 'Шаблон уведомления' : `Шаблоны уведомлений (${dirtyKeys.length})`, dirtyKeys.length > 0, save.isPending, async () => {
+    for (const key of dirtyKeys) await save.mutateAsync({ key })
+  }, JSON.stringify(draft), (raw) => {
+    try { setDraft(JSON.parse(raw) as typeof draft) } catch { /* discard malformed local draft */ }
   })
 
   return <section className="card col">

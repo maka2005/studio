@@ -8,6 +8,7 @@ import type { Business } from '../../lib/tenant'
 import { ExportButton } from './shared';
 import { TAB_GROUPS, TAB_LABELS, TABS, billingEventDetail, billingEventTitle } from './shared.logic';
 import { businessTerms } from '../../lib/businessTypes';
+import { useOwnerHasUnsavedChanges } from './save-dock.context'
 // Тяжёлые разделы кабинета грузятся только при открытии вкладки.
 const Bookings = lazy(() => import('./bookings').then((m) => ({ default: m.Bookings })))
 const TeamAccess = lazy(() => import('./team').then((m) => ({ default: m.TeamAccess })))
@@ -30,6 +31,22 @@ function hasWorkingHours(hours: Business['hours']) {
 
 // Скрытие чеклиста не зависит от прохождения шагов и хранится локально, как и скрытие уведомлений.
 const onboardingHideKey = (slug: string) => `servio-hidden-onboarding:${slug}`
+const ownerNavPrefsKey = (slug: string) => `renvio-owner-nav:${slug}`
+const defaultPinnedTabs: (typeof TABS)[number][] = ['Записи', 'Услуги', 'Сотрудники']
+function readOwnerNavPrefs(slug: string) {
+  try {
+    const raw = localStorage.getItem(ownerNavPrefsKey(slug))
+    const value = raw ? JSON.parse(raw) as { pinnedTabs?: unknown; expandedGroups?: unknown } : {}
+    return {
+      pinnedTabs: Array.isArray(value.pinnedTabs) ? value.pinnedTabs.filter((tab): tab is (typeof TABS)[number] => TABS.includes(tab as (typeof TABS)[number])) : defaultPinnedTabs,
+      expandedGroups: value.expandedGroups && typeof value.expandedGroups === 'object' && !Array.isArray(value.expandedGroups)
+        ? Object.fromEntries(Object.entries(value.expandedGroups).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'))
+        : {},
+    }
+  } catch {
+    return { pinnedTabs: defaultPinnedTabs, expandedGroups: {} as Record<string, boolean> }
+  }
+}
 
 function OnboardingChecklist({
   b,
@@ -257,9 +274,20 @@ export function OwnerSupportTickets({slug}:{slug:string}){
 export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout: () => void; impersonation?:{reason:string;expires_at:string;tenant_slug:string} }) {
   const qc=useQueryClient()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Записи')
+  const hasUnsavedChanges = useOwnerHasUnsavedChanges()
+  const confirmLeaving = () => !hasUnsavedChanges || window.confirm('Есть несохранённые изменения. Черновик сохранится в этом браузере, и его можно будет восстановить при возвращении. Продолжить?')
+  const goToTab = (next: (typeof TABS)[number]) => {
+    if (next === tab) return true
+    if (!confirmLeaving()) return false
+    setTab(next)
+    return true
+  }
   const [dismissedAnnouncements,setDismissedAnnouncements]=useState<string[]>(()=>{try{const value=localStorage.getItem(`servio-hidden-announcements:${b.slug}`);const parsed=value?JSON.parse(value):[];return Array.isArray(parsed)?parsed.filter((id):id is string=>typeof id==='string'):[]}catch{return[]}})
   const [onboardingHidden,setOnboardingHidden]=useState(()=>{try{return localStorage.getItem(onboardingHideKey(b.slug))==='1'}catch{return false}})
-  const [expandedGroups,setExpandedGroups]=useState<Record<string,boolean>>({})
+  const [navPrefs] = useState(() => readOwnerNavPrefs(b.slug))
+  const [pinnedTabs,setPinnedTabs]=useState<(typeof TABS)[number][]>(navPrefs.pinnedTabs)
+  const [expandedGroups,setExpandedGroups]=useState<Record<string,boolean>>(navPrefs.expandedGroups)
+  const [navPrefsOpen,setNavPrefsOpen]=useState(false)
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false)
   const me = useQuery({ queryKey: ['owner', 'me', b.slug], queryFn: () => owner.me(b.slug) })
   const access = useQuery({ queryKey: ['owner', 'access', b.slug], queryFn: () => owner.access(b.slug), enabled: !!me.data })
@@ -274,8 +302,12 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
   const tabLabel=(value:(typeof TABS)[number])=>value==='Команда и посты'?businessTerms(b.business_type).resourceTitle:TAB_LABELS[value]??value
   const roleTabs=(role==='staff'?['Записи','Поддержка']:role==='manager'?TABS.filter((t)=>!['Студия','Фото','Уведомления','Документы'].includes(t)):TABS) as readonly (typeof TABS)[number][]
   const visibleTabs=roleTabs.filter(t=>!(t==='Отзывы'&&planUsage.data?.features.reviews===false))
+  const visiblePinnedTabs=pinnedTabs.filter(t=>visibleTabs.includes(t))
   const groupList=TAB_GROUPS.map(g=>({name:g.name,tabs:g.tabs.filter((t)=>visibleTabs.includes(t)) as (typeof TABS)[number][]})).filter(g=>g.tabs.length>0)
   const activeGroup=groupList.find(g=>g.tabs.includes(tab))
+  useEffect(()=>{
+    try { localStorage.setItem(ownerNavPrefsKey(b.slug),JSON.stringify({pinnedTabs,expandedGroups})) } catch { /* local preferences are optional */ }
+  },[b.slug,pinnedTabs,expandedGroups])
   // Предзагрузка по наведению/фокусу: данные вкладки уже в кэше к моменту клика.
   const prefetchTab=(t:(typeof TABS)[number])=>{
     if(role!=='owner'&&role!=='manager')return
@@ -310,7 +342,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
       <section className="pad">
         <h2>Нет доступа</h2>
         <p className="muted">Эта учётная запись не привязана к студии.</p>
-        <button className="btn ghost" onClick={onLogout}>
+        <button className="btn ghost" onClick={() => { if (confirmLeaving()) onLogout() }}>
           Выйти
         </button>
       </section>
@@ -319,6 +351,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
   if (access.isError || !access.data) return <p className="pad err">Не удалось определить роль. Обновите страницу или обратитесь к владельцу.</p>
   if (!visibleTabs.includes(tab)) setTab('Записи')
   const stopImpersonation = async () => {
+    if (!confirmLeaving()) return
     await ownerRequest('impersonate_stop');
     qc.removeQueries({ queryKey: ['owner'] });
     window.location.assign('/platform/admin');
@@ -347,21 +380,26 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
               Показать обучение
             </button>
           )}
-          <button className="btn ghost mini admin-logout" onClick={onLogout}>
+          <button className="btn ghost mini admin-logout" onClick={() => { if (confirmLeaving()) onLogout() }}>
             Выйти
           </button>
         </div>
       </div>
-      <OnboardingChecklist b={b} role={role ?? undefined} onGo={setTab} hidden={onboardingHidden} onHide={hideOnboarding} />
+      <OnboardingChecklist b={b} role={role ?? undefined} onGo={goToTab} hidden={onboardingHidden} onHide={hideOnboarding} />
       {platformAnnouncements.data?.filter(a=>!dismissedAnnouncements.includes(a.id)).map(a=><aside className="owner-subscription-alert card owner-platform-announcement" key={a.id}><div><b>{a.title}</b><p>{a.body}</p></div><button className="owner-announcement-dismiss" type="button" aria-label={`Скрыть уведомление: ${a.title}`} onClick={()=>dismissAnnouncement(a.id)}>Скрыть</button></aside>)}
       {Object.entries(platformFlags.data??{}).some(([,enabled])=>enabled)&&<aside className="owner-account-card card"><b>Для вашей студии доступны новые возможности</b><p className="muted small">{Object.entries(platformFlags.data??{}).filter(([,enabled])=>enabled).map(([key])=>key).join(' · ')}</p></aside>}
+      <section className="owner-quick-nav" aria-label="Быстрый доступ">
+        <div className="owner-quick-nav__heading"><div><b>Быстрый доступ</b><span className="muted small">Ваши ежедневные разделы</span></div><button className="btn ghost mini" type="button" aria-expanded={navPrefsOpen} onClick={()=>setNavPrefsOpen(open=>!open)}>{navPrefsOpen?'Готово':'Настроить'}</button></div>
+        <div className="owner-quick-nav__links">{visiblePinnedTabs.map(t=><button key={t} type="button" className={`owner-quick-nav__link${tab===t?' is-current':''}`} aria-current={tab===t?'page':undefined} onMouseEnter={()=>prefetchTab(t)} onFocus={()=>prefetchTab(t)} onClick={()=>goToTab(t)}>{tabLabel(t)}</button>)}{visiblePinnedTabs.length===0&&<span className="muted small">Выберите нужные разделы в настройке.</span>}</div>
+        {navPrefsOpen&&<div className="owner-quick-nav__settings"><p className="muted small">Закрепите разделы, которыми пользуетесь чаще. Остальные можно свернуть в меню слева.</p><div className="owner-quick-nav__options">{visibleTabs.map(t=><label key={t} className="owner-quick-nav__option"><input type="checkbox" checked={pinnedTabs.includes(t)} onChange={e=>setPinnedTabs(current=>e.target.checked?[...current,t]:current.filter(item=>item!==t))}/><span>{tabLabel(t)}</span></label>)}</div></div>}
+      </section>
       <div className="admin-layout">
         <div className="admin-mobile-navigation">
           <button className="admin-mobile-trigger" type="button" aria-expanded={mobileMenuOpen} aria-controls="owner-mobile-menu" onClick={()=>setMobileMenuOpen(open=>!open)}>
             <span className="admin-mobile-trigger-icon" aria-hidden="true">☰</span><span><small>РАЗДЕЛ КАБИНЕТА</small><b>{tabLabel(tab)}</b></span><span className="admin-mobile-trigger-action">{mobileMenuOpen?'Свернуть':'Меню'}</span>
           </button>
           {mobileMenuOpen&&<nav className="admin-mobile-panel" id="owner-mobile-menu" aria-label="Разделы кабинета">
-            {groupList.map(g=><section className="admin-mobile-group" key={g.name}><h2>{g.name}</h2><div>{g.tabs.map(t=><button key={t} type="button" className={`admin-mobile-tab${tab===t?' is-current':''}`} aria-current={tab===t?'page':undefined} onMouseEnter={()=>prefetchTab(t)} onFocus={()=>prefetchTab(t)} onClick={()=>{setTab(t);setMobileMenuOpen(false)}}>{tabLabel(t)}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}</button>)}</div></section>)}
+            {groupList.map(g=><section className="admin-mobile-group" key={g.name}><h2>{g.name}</h2><div>{g.tabs.map(t=><button key={t} type="button" className={`admin-mobile-tab${tab===t?' is-current':''}`} aria-current={tab===t?'page':undefined} onMouseEnter={()=>prefetchTab(t)} onFocus={()=>prefetchTab(t)} onClick={()=>{if(goToTab(t))setMobileMenuOpen(false)}}>{tabLabel(t)}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}</button>)}</div></section>)}
           </nav>}
         </div>
         <nav className="admin-side" aria-label="Разделы кабинета">
@@ -376,7 +414,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
                   aria-expanded={isExpanded}
                   onClick={() => {
                     if (g.tabs.length === 1) {
-                      setTab(g.tabs[0]!);
+                      goToTab(g.tabs[0]!);
                       return;
                     }
                     setExpandedGroups(prev=>({...prev,[g.name]:!isExpanded}));
@@ -396,7 +434,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
                         aria-current={tab === t ? 'page' : undefined}
                         onMouseEnter={() => prefetchTab(t)}
                         onFocus={() => prefetchTab(t)}
-                        onClick={() => {setTab(t);if(t==='Центр уведомлений'){const ids=priceNotices.data?.filter(x=>!x.is_read).map(x=>x.id)??[];if(ids.length)void owner.markPriceChangesRead(b.slug,ids).then(()=>qc.invalidateQueries({queryKey:['owner','price-changes',b.slug]}));const eventIds=billingNoticeItems.filter(x=>!x.is_read).map(x=>x.id)??[];if(eventIds.length)void owner.markBillingNotificationsRead(b.slug,eventIds).then(()=>qc.invalidateQueries({queryKey:['owner','billing-notifications-page',b.slug]}))}}}
+                        onClick={() => {if(!goToTab(t))return;if(t==='Центр уведомлений'){const ids=priceNotices.data?.filter(x=>!x.is_read).map(x=>x.id)??[];if(ids.length)void owner.markPriceChangesRead(b.slug,ids).then(()=>qc.invalidateQueries({queryKey:['owner','price-changes',b.slug]}));const eventIds=billingNoticeItems.filter(x=>!x.is_read).map(x=>x.id)??[];if(eventIds.length)void owner.markBillingNotificationsRead(b.slug,eventIds).then(()=>qc.invalidateQueries({queryKey:['owner','billing-notifications-page',b.slug]}))}}}
                       >
                         {tabLabel(t)}{t==='Центр уведомлений'&&(priceNotices.data?.some(x=>!x.is_read)||billingNoticeItems.some(x=>!x.is_read))&&<i className="admin-unread-dot" aria-label="Есть непрочитанные уведомления"/>}
                       </button>
@@ -413,7 +451,7 @@ export function Cabinet({ b, onLogout, impersonation }: { b: Business; onLogout:
             {tab === 'Сотрудники' && role === 'owner' && <TeamAccess b={b} />}
             {tab === 'Сотрудники' && role === 'manager' && <TeamAccess b={b} canManageManagers={false} />}
             {tab === 'Личный кабинет' && <OwnerAccount slug={b.slug} canExport={role==='owner'} canRespond={role==='owner'} latestSuspension={billingNoticeItems.find(e=>e.event_type==='suspended')} />}
-            {tab === 'Счета и оплата' && <Billing slug={b.slug} onOpenSupport={() => setTab('Поддержка')} />}
+            {tab === 'Счета и оплата' && <Billing slug={b.slug} onOpenSupport={() => goToTab('Поддержка')} />}
             {tab === 'Центр уведомлений' && <OwnerNotificationCenter slug={b.slug} canRespond={role === 'owner'} />}
             {tab === 'Поддержка' && <OwnerSupportTickets slug={b.slug} />}
             {tab === 'Отчёты' && <Reports b={b} />}

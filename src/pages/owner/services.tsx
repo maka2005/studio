@@ -7,6 +7,7 @@ import { isAutoBusiness } from '../../lib/businessTypes'
 import type { Business } from '../../lib/tenant'
 import { Err } from './shared';
 import { useAct } from './shared.logic';
+import { useOwnerSaveAction } from './save-dock.context'
 
 function ServiceRow({
   b,
@@ -34,11 +35,32 @@ function ServiceRow({
   const [price, setPrice] = useState(String(s.price_cents / 100))
   const [min, setMin] = useState(String(s.duration_minutes))
   const [active, setActive] = useState(s.active ?? true)
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([s.name, s.category || serviceCategoriesFor(b.business_type)[0] || 'Другое', String(s.price_cents / 100), String(s.duration_minutes), s.active ?? true]))
   const minutes = Number(min)
   const cents = Math.round(Number(price.replace(',', '.')) * 100)
   const ok =
     name.trim() && category.trim().length > 0 && category.trim().length <= 60 && Number.isFinite(cents) && cents >= 0 && Number.isInteger(minutes) && minutes > 0
   const categoryListId = `service-categories-${b.slug}-${s.id ?? 'new'}`
+  const saveService = async (nextActive = active) => {
+    await a.runAsync(() => owner.upsertService(b.slug, { id: s.id, name, category, cents, minutes, active: nextActive }))
+    setSavedDraft(JSON.stringify([name, category, price, min, nextActive]))
+  }
+  const dirty = JSON.stringify([name, category, price, min, active]) !== savedDraft
+  useOwnerSaveAction(
+    `service:${b.slug}:${s.id ?? 'new'}`,
+    `Услуга: ${name || 'без названия'}`,
+    dirty,
+    a.busy,
+    () => saveService(),
+    JSON.stringify([name, category, price, min, active]),
+    (raw) => {
+      try {
+        const [draftName, draftCategory, draftPrice, draftMin, draftActive] = JSON.parse(raw) as [string, string, string, string, boolean]
+        setName(draftName); setCategory(draftCategory); setPrice(draftPrice); setMin(draftMin); setActive(draftActive)
+      } catch { /* discard malformed local draft */ }
+    },
+    !!ok,
+  )
   return (
     <article className="admin-service-row">
       <Err m={a.msg} />
@@ -54,8 +76,8 @@ function ServiceRow({
         <div><label className="muted small" htmlFor={`${categoryListId}-duration`}>Длительность</label><input id={`${categoryListId}-duration`} className="field" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /><span className="muted small">{ok ? duration(minutes) : 'Укажите минуты'}</span></div>
       </div>
       <div className="admin-service-footer">
-        <label className="admin-service-active"><input type="checkbox" checked={active} disabled={a.busy} onChange={(e) => { const next = e.target.checked; if (!s.id) { setActive(next); return; } if (!next && !window.confirm(`Скрыть услугу «${name}»? Она исчезнет из списка услуг и переместится в архив. Её можно будет вернуть в любой момент.`)) return; a.run(async () => { await owner.upsertService(b.slug, { id: s.id, name, category, cents, minutes, active: next }); setActive(next); }) }} /><span className={`admin-service-status ${active ? 'on' : 'off'}`}>Показывать клиентам</span></label>
-        <button className="btn mini admin-service-save" disabled={!ok || a.busy} onClick={() => a.run(() => owner.upsertService(b.slug, { id: s.id, name, category, cents, minutes, active }))}>{a.busy ? 'Сохраняем…' : 'Сохранить'}</button>
+        <label className="admin-service-active"><input type="checkbox" checked={active} disabled={a.busy} onChange={(e) => { const next = e.target.checked; if (!s.id) { setActive(next); return; } if (!next && !window.confirm(`Скрыть услугу «${name}»? Она исчезнет из списка услуг и переместится в архив. Её можно будет вернуть в любой момент.`)) return; setActive(next); void saveService(next) }} /><span className={`admin-service-status ${active ? 'on' : 'off'}`}>Показывать клиентам</span></label>
+        <button className="btn mini admin-service-save" disabled={!ok || a.busy || !dirty} onClick={() => void saveService()}>{a.busy ? 'Сохраняем…' : 'Сохранить'}</button>
       </div>
     </article>
   )

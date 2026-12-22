@@ -36,14 +36,22 @@ Deno.serve(withEdgeObservability('owner-login', async (req) => {
   const admin = createClient(url, service);
   const [ipHash, emailHash] = await Promise.all([sha(ipOf(req)), sha(email)]);
   const [ipAllowed, emailAllowed] = await Promise.all([
-    admin.rpc('consume_public_rate', { p_scope: 'admin_login', p_key: `ip:${ipHash}`, p_limit: 8, p_window: 900 }),
-    admin.rpc('consume_public_rate', { p_scope: 'admin_login', p_key: `email:${emailHash}`, p_limit: 10, p_window: 3600 }),
+    admin.rpc('public_rate_allowed', { p_scope: 'admin_login', p_key: `ip:${ipHash}`, p_limit: 40, p_window: 900 }),
+    admin.rpc('public_rate_allowed', { p_scope: 'admin_login', p_key: `email:${emailHash}`, p_limit: 10, p_window: 3600 }),
   ]);
   if (ipAllowed.error || emailAllowed.error) return json(req, { error: 'temporarily_unavailable' }, 503);
   if (ipAllowed.data !== true || emailAllowed.data !== true) return json(req, { error: 'rate_limited' }, 429);
   const auth = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await auth.auth.signInWithPassword({ email, password });
-  if (error || !data.session || !data.user) return json(req, { error: 'bad_credentials' }, 401);
+  if (error || !data.session || !data.user) {
+    const [ipHit,emailHit]=await Promise.all([
+      admin.rpc('consume_public_rate',{p_scope:'admin_login',p_key:`ip:${ipHash}`,p_limit:40,p_window:900}),
+      admin.rpc('consume_public_rate',{p_scope:'admin_login',p_key:`email:${emailHash}`,p_limit:10,p_window:3600}),
+    ]);
+    if(ipHit.error||emailHit.error)return json(req,{error:'temporarily_unavailable'},503);
+    if(ipHit.data!==true||emailHit.data!==true)return json(req,{error:'rate_limited'},429);
+    return json(req, { error: 'bad_credentials' }, 401);
+  }
   // Вход привязан к организации: сессия выдаётся только участнику именно этой организации.
   const { data: memberships, error: memberError } = await admin.from('tenant_members').select('role,tenants!inner(slug,config)').eq('user_id', data.user.id);
   if (memberError) return json(req, { error: 'temporarily_unavailable' }, 503);

@@ -12,6 +12,7 @@ import { isAutoBusiness } from '../../lib/businessTypes'
 import { TenantImage } from '../../components/TenantImage'
 import { Err } from './shared';
 import { NotificationDelivery, NotificationTemplates } from './notifications'
+import { useOwnerSaveAction } from './save-dock.context'
 
 const DAYS: [string, string][] = [
   ['mon', 'Пн'],
@@ -28,6 +29,7 @@ export function Settings({ b }: { b: Business }) {
   const [msg, setMsg] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
   const [f, setF] = useState({
+    name: b.short_name,
     phone: maskPhone(b.phone ?? ''),
     address: b.address,
     route_url: b.route_url ?? '',
@@ -43,15 +45,19 @@ export function Settings({ b }: { b: Business }) {
     reschedule_hours: String(b.reschedule_hours ?? b.cancel_hours ?? 24),
     client_reschedule_enabled: !!b.client_reschedule_enabled,
   })
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(f))
   const exceptions = useQuery({
     queryKey: ['owner', 'schedule-exceptions', b.slug],
     queryFn: () => owner.scheduleExceptions(b.slug),
   })
   const [exDraft, setExDraft] = useState({ id: null as string | null, date_from: '', date_to: '', is_closed: true, open: '09:00', close: '18:00', note: '' })
+  const [savedExDraft, setSavedExDraft] = useState(() => JSON.stringify(exDraft))
 
   const m = useMutation({
     mutationFn: async () => {
       await owner.updateSettings(b.slug, {
+        name: f.name.trim(),
+        short_name: f.name.trim(),
         phone: f.phone.trim(),
         address: f.address.trim(),
         route_url: f.route_url,
@@ -71,6 +77,7 @@ export function Settings({ b }: { b: Business }) {
     onSuccess: () => {
       setMsg(null)
       setOk(true)
+      setSavedDraft(JSON.stringify(f))
       void qc.invalidateQueries({ queryKey: ['business', b.slug] })
     },
     onError: (e) => {
@@ -89,7 +96,9 @@ export function Settings({ b }: { b: Business }) {
       note: exDraft.note.trim(),
     }),
     onSuccess: () => {
-      setExDraft({ id: null, date_from: '', date_to: '', is_closed: true, open: '09:00', close: '18:00', note: '' })
+      const empty = { id: null, date_from: '', date_to: '', is_closed: true, open: '09:00', close: '18:00', note: '' }
+      setExDraft(empty)
+      setSavedExDraft(JSON.stringify(empty))
       setMsg(null)
       void qc.invalidateQueries({ queryKey: ['owner', 'schedule-exceptions', b.slug] })
     },
@@ -100,6 +109,16 @@ export function Settings({ b }: { b: Business }) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['owner', 'schedule-exceptions', b.slug] }),
     onError: (e) => setMsg(errText(e)),
   })
+  useOwnerSaveAction(
+    `schedule-exception:${b.slug}`,
+    exDraft.id ? 'Исключение расписания' : 'Новое исключение расписания',
+    JSON.stringify(exDraft) !== savedExDraft,
+    exSave.isPending,
+    () => exSave.mutateAsync(),
+    JSON.stringify(exDraft),
+    (raw) => { try { setExDraft(JSON.parse(raw) as typeof exDraft) } catch { /* discard malformed local draft */ } },
+    !!exDraft.date_from,
+  )
 
   const validateHours = (hours: typeof f.hours) => {
     for (const [, h] of Object.entries(hours))
@@ -118,20 +137,31 @@ export function Settings({ b }: { b: Business }) {
     return null
   }
 
-  const save = () => {
+  const save = async () => {
     const hErr = validateHours(f.hours)
     if (hErr) { setOk(false); setMsg(hErr); return }
     const bErr = validateBreaks(f.breaks, f.hours)
     if (bErr) { setOk(false); setMsg(bErr); return }
     if (f.route_url && !/^https:\/\//.test(f.route_url)) { setOk(false); setMsg('Ссылка 2ГИС должна начинаться с https://'); return }
     if (!isFullPhone(f.phone)) { setOk(false); setMsg('Введите корректный телефон в формате +7 (700) 000-00-00.'); return }
+    if (f.name.trim().length < 2 || f.name.trim().length > 100) { setOk(false); setMsg('Название студии должно содержать от 2 до 100 символов.'); return }
     if (!f.address.trim()) { setOk(false); setMsg('Укажите адрес.'); return }
     const nums = [Number(f.buffer_minutes), Number(f.slot_minutes), Number(f.cancel_hours), Number(f.reschedule_hours)]
     if (nums.some((n) => !Number.isFinite(n) || n < 0)) { setOk(false); setMsg('Проверьте числовые настройки расписания.'); return }
     if (Number(f.slot_minutes) < 5 || Number(f.slot_minutes) > 240) { setOk(false); setMsg('Шаг слотов должен быть от 5 до 240 минут.'); return }
     if (Number(f.buffer_minutes) > 240 || Number(f.cancel_hours) > 168 || Number(f.reschedule_hours) > 168) { setOk(false); setMsg('Проверьте лимиты настроек (буфер до 240 мин, окна отмены/переноса до 168 ч).'); return }
-    m.mutate()
+    await m.mutateAsync()
   }
+
+  useOwnerSaveAction(
+    `studio-settings:${b.slug}`,
+    'Настройки студии',
+    JSON.stringify(f) !== savedDraft,
+    m.isPending,
+    save,
+    JSON.stringify(f),
+    (raw) => { try { setF(JSON.parse(raw) as typeof f) } catch { /* discard malformed local draft */ } },
+  )
 
   const setHour = (k: string, v: [string, string] | null) => setF({ ...f, hours: { ...f.hours, [k]: v } })
   const setBreaksForDay = (k: string, arr: [string, string][] | null) => setF({ ...f, breaks: { ...f.breaks, [k]: arr && arr.length ? arr : null } })
@@ -150,6 +180,8 @@ export function Settings({ b }: { b: Business }) {
       {ok && <p className="muted" role="status">Сохранено.</p>}
 
       <div className="card col admin-settings-card">
+        <label className="muted small" htmlFor="studio-name">Название студии</label>
+        <input id="studio-name" className="field" maxLength={100} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <label className="muted small" htmlFor="ph">Телефон</label>
         <input id="ph" className="field" type="tel" inputMode="tel" maxLength={18} placeholder={PHONE_PLACEHOLDER} value={f.phone} onChange={(e) => setF({ ...f, phone: maskPhone(e.target.value, f.phone) })} />
         <label className="muted small" htmlFor="ad">Адрес</label>
@@ -264,7 +296,7 @@ export function Settings({ b }: { b: Business }) {
         {card('install', 'Приложение')}
       </div>
 
-      <button className="btn admin-save" disabled={m.isPending} onClick={save}>
+      <button className="btn admin-save" disabled={m.isPending} onClick={() => void save()}>
         {m.isPending ? 'Сохранение…' : 'Сохранить'}
       </button>
       <p className="muted small">Логотип, обложка, фото и работы студии настраиваются в разделе «Фото».</p>
@@ -292,6 +324,7 @@ export function Media({ b }: { b: Business }) {
   const [hero, setHero] = useState(b.images.hero)
   const [socialImage, setSocialImage] = useState(b.seo.social_image)
   const [works, setWorks] = useState<Work[]>(b.gallery)
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([b.images.logo, b.images.hero, b.seo.social_image, b.gallery]))
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -335,6 +368,7 @@ export function Media({ b }: { b: Business }) {
     onSuccess: () => {
       setSaved(true)
       setMsg(null)
+      setSavedDraft(JSON.stringify([logo, hero, socialImage, works]))
       const old = trash.current
       trash.current = []
       old.forEach((u) => void removeByUrl(u))
@@ -350,6 +384,21 @@ export function Media({ b }: { b: Business }) {
     e.target.value = ''
     fn(f)
   }
+  const dirty = JSON.stringify([logo, hero, socialImage, works]) !== savedDraft
+  useOwnerSaveAction(
+    `studio-media:${b.slug}`,
+    'Фото и оформление',
+    dirty,
+    save.isPending || !!busy,
+    () => save.mutateAsync(),
+    JSON.stringify({ logo, hero, socialImage, works }),
+    (raw) => {
+      try {
+        const draft = JSON.parse(raw) as { logo: string; hero: string; socialImage: string; works: Work[] }
+        setLogo(draft.logo); setHero(draft.hero); setSocialImage(draft.socialImage); setWorks(draft.works)
+      } catch { /* discard malformed local draft */ }
+    },
+  )
   return (
     <>
       <div className="admin-subheading"><div><h2>Фото и оформление</h2><p className="muted small">Логотип, обложка, фото для соцсетей и работы студии.</p></div></div>
@@ -489,7 +538,7 @@ export function Media({ b }: { b: Business }) {
         </div>
       )}
       </div>
-      <button className="btn" disabled={save.isPending || !!busy} onClick={() => save.mutate()}>
+      <button className="btn" disabled={save.isPending || !!busy} onClick={() => void save.mutateAsync()}>
         {save.isPending ? 'Сохраняем…' : 'Сохранить'}
       </button>
       <p className="muted small">До нажатия «Сохранить» клиенты изменений не видят.</p>
@@ -521,11 +570,13 @@ export function Docs({ b }: { b: Business }) {
   })
   const [msg, setMsg] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(f))
   const m = useMutation({
     mutationFn: () => owner.updateLegal(b.slug, f),
     onSuccess: () => {
       setMsg(null)
       setOk(true)
+      setSavedDraft(JSON.stringify(f))
       void qc.invalidateQueries({ queryKey: ['business', b.slug] })
     },
     onError: (e) => {
@@ -533,7 +584,7 @@ export function Docs({ b }: { b: Business }) {
       setMsg(errText(e))
     },
   })
-  const save = () => {
+  const save = async () => {
     if (!LegalForm.safeParse(f).success) {
       setOk(false)
       setMsg(
@@ -541,8 +592,17 @@ export function Docs({ b }: { b: Business }) {
       )
       return
     }
-    m.mutate()
+    await m.mutateAsync()
   }
+  useOwnerSaveAction(
+    `studio-legal:${b.slug}`,
+    'Документы и реквизиты',
+    JSON.stringify(f) !== savedDraft,
+    m.isPending,
+    save,
+    JSON.stringify(f),
+    (raw) => { try { setF(JSON.parse(raw) as typeof f) } catch { /* discard malformed local draft */ } },
+  )
   const set = (k: 'name'|'bin'|'address'|'email'|'retention') => (e: ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.value })
   const setRetentionDays=(e:ChangeEvent<HTMLInputElement>)=>{const raw=e.target.value;const days=raw===''?null:Number(raw);setF({...f,retention_days:days,retention:days?`Данные записей хранятся ${days} дней после завершения визита, затем обезличиваются.`:'до достижения целей обработки'})}
@@ -589,7 +649,7 @@ export function Docs({ b }: { b: Business }) {
       <label className="muted small" htmlFor="retention-days">Автообезличивание записей, дней</label>
       <input id="retention-days" className="field" type="number" min="1" max="36500" inputMode="numeric" placeholder="Не настроено" value={f.retention_days??''} onChange={setRetentionDays} />
       <p className="muted small">Выберите срок, который соответствует вашей политике хранения. После него имя, телефон{isAutoBusiness(b.business_type) ? ' и сведения об автомобиле' : ' и дополнительные сведения из записи'} в завершённых или отменённых записях будут обезличены ежедневно. Пустое поле выключает автообезличивание.</p>
-      <button className="btn" disabled={m.isPending} onClick={save}>
+      <button className="btn" disabled={m.isPending} onClick={() => void save()}>
         {m.isPending ? 'Сохраняем…' : 'Сохранить'}
       </button>
       <div className="card col" style={{ marginTop: 16 }}>
@@ -706,6 +766,15 @@ export function NotificationPreferences({b}:{b:Business}) {
   const [saved,setSaved]=useState(false);const [msg,setMsg]=useState<string|null>(null);const [dirty,setDirty]=useState(false);
   useEffect(()=>{if(q.data && !dirty)setForm({...q.data,reminder_message:q.data.reminder_message??'',repeat_message:q.data.repeat_message??''})},[q.data, dirty]);
   const save=useMutation({mutationFn:()=>owner.updateNotificationSettings(b.slug,{...form,reminder_message:form.reminder_message||null,repeat_message:form.repeat_message||null}),onSuccess:()=>{setDirty(false);setSaved(true);setMsg(null);void qc.invalidateQueries({queryKey:['owner','notification-settings',b.slug]})},onError:e=>{setSaved(false);setMsg(errText(e))}});
+  useOwnerSaveAction(
+    `notification-preferences:${b.slug}`,
+    'Напоминания клиентам',
+    dirty,
+    save.isPending,
+    () => save.mutateAsync(),
+    JSON.stringify(form),
+    (raw) => { try { setForm(JSON.parse(raw) as OwnerNotificationSettings); setDirty(true) } catch { /* discard malformed local draft */ } },
+  )
   return <section className="card col"><div className="admin-subheading"><div><h2>Напоминания клиентам</h2><p className="muted small">Время и текст Telegram-сообщений для этой студии.</p></div></div>
     {q.isPending?<p className="muted small">Загрузка настроек…</p>:q.isError?<p className="err small">Не удалось загрузить настройки. <button className="link" onClick={()=>void q.refetch()}>Повторить</button></p>:<>
       <label className="muted small" htmlFor="reminder-hours">Напомнить о записи за (часов)</label><input id="reminder-hours" className="field" type="number" min="1" max="168" value={form.reminder_hours_before} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,reminder_hours_before:Number(e.target.value)})}}/>

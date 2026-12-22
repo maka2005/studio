@@ -319,6 +319,8 @@ async function handler(req, res) {
       });
       const session = await r.json().catch(() => ({}));
       if (!r.ok || !session.access_token || !session.refresh_token) {
+        if (r.status === 429) return send(res, 429, { error: 'rate_limited' });
+        if (r.status >= 500) return send(res, 502, { error: 'temporarily_unavailable' });
         return send(res, 401, { error: 'invalid_credentials' });
       }
       updateCookie(res, session, csrf);
@@ -341,20 +343,24 @@ async function handler(req, res) {
       if (!access || !refresh) {
         return send(res, 400, { error: 'bad_request' });
       }
-      const user = await authFetch(cfg, access, '/auth/v1/user');
+      const migratedSession = await refreshSession(cfg, refresh);
+      if (!migratedSession?.access_token || !migratedSession?.refresh_token) {
+        return send(res, 401, { error: 'invalid_session' });
+      }
+      const user = await authFetch(cfg, migratedSession.access_token, '/auth/v1/user');
       if (!user.ok) {
         return send(res, 401, { error: 'unauthorized' });
       }
-      const me = await edge(cfg, access, 'whoami');
+      const me = await edge(cfg, migratedSession.access_token, 'whoami');
       if (!me.ok) {
         return send(res, me.status, { error: me.payload?.error || 'authorization_check_failed' });
       }
       res.setHeader('Set-Cookie', [
         cookieHeader(
           encodeSession({
-            access_token: access,
-            refresh_token: refresh,
-            expires_at: jwtExpiry(access),
+            access_token: migratedSession.access_token,
+            refresh_token: migratedSession.refresh_token,
+            expires_at: jwtExpiry(migratedSession.access_token),
           }),
           IDLE_SECONDS
         ),
@@ -362,7 +368,7 @@ async function handler(req, res) {
       ]);
       const meData = me.payload?.data || me.payload || {};
       if (meData.mfa_required !== true) {
-        await edge(cfg, access, 'admin_login_event', {
+        await edge(cfg, migratedSession.access_token, 'admin_login_event', {
           user_agent: String(req.headers['user-agent'] || ''),
           ip_address: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(),
         });

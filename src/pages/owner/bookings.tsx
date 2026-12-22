@@ -234,10 +234,32 @@ function Actions({
   const [amount, setAmount] = useState('')
   const [move, setMove] = useState(false)
   const [slot, setSlot] = useState<string | null>(null)
+  const [copyState, setCopyState] = useState<'idle' | 'done' | 'error'>('idle')
   const svc = useQuery({ queryKey: ['owner', 'svc', b.slug], queryFn: () => fetchServices(b.slug) })
   const sid = svc.data?.find((s) => s.id === bk.service_id)?.id ?? null
   const cents = Math.round(Number(amount.replace(',', '.')) * 100)
   const okAmt = Number.isFinite(cents) && cents > 0
+  const phone = bk.customer_phone.replace(/\D/g, '')
+  const copyDetails = async () => {
+    const details = [
+      `Клиент: ${bk.customer_name}`,
+      `Телефон: ${bk.customer_phone}`,
+      `Услуга: ${bk.service_name}`,
+      `Дата и время: ${fmtT(b, bk.starts_at, 'd MMMM, HH:mm')}`,
+      `${terms.resource}: ${bk.resource_name}`,
+      bk.car ? `${terms.customerExtra}: ${bk.car}` : '',
+      `Статус: ${STATUS[bk.status] ?? bk.status}`,
+      `Стоимость: ${money(bk.price_cents / 100, b.currency)}`,
+    ].filter(Boolean).join('\n')
+    try {
+      await navigator.clipboard.writeText(details)
+      setCopyState('done')
+      window.setTimeout(() => setCopyState('idle'), 1800)
+    } catch {
+      setCopyState('error')
+      window.setTimeout(() => setCopyState('idle'), 2400)
+    }
+  }
   return (
     <Sheet
       title={bk.service_name}
@@ -249,6 +271,13 @@ function Actions({
         {bk.customer_name}, <a href={telHref(bk.customer_phone)}>{bk.customer_phone}</a>
         {role !== 'staff' && <><br />{money(bk.price_cents / 100, b.currency)} · оплачено {money(bk.paid_cents / 100, b.currency)}</>}
       </p>
+      <div className="booking-quick-actions" aria-label="Быстрые действия по записи">
+        <a className="btn mini" href={telHref(bk.customer_phone)}>Позвонить</a>
+        <a className="btn ghost mini" href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
+        <button className="btn ghost mini" onClick={() => void copyDetails()}>{copyState === 'done' ? 'Скопировано' : copyState === 'error' ? 'Не скопировано' : 'Копировать детали'}</button>
+        {role !== 'staff' && bk.status === 'booked' && <button className="btn ghost mini" disabled={a.busy} onClick={() => setMove((value) => !value)}>{move ? 'Скрыть перенос' : 'Перенести'}</button>}
+        {role !== 'staff' && bk.status === 'booked' && <button className="btn danger mini" disabled={a.busy} onClick={() => { if (window.confirm('Отменить запись?')) a.run(() => owner.cancel(bk.id)) }}>Отменить</button>}
+      </div>
       <div className="row wrap">
         {bk.status === 'booked' && (
           <button
@@ -312,9 +341,6 @@ function Actions({
       </>}
       {role !== 'staff' && bk.status === 'booked' && (
         <>
-          <button className="btn ghost" onClick={() => setMove(!move)}>
-            Перенести
-          </button>
           {move && (
             <>
               <SlotPicker b={b} service={sid} picked={slot} onPick={setSlot} />
@@ -327,15 +353,6 @@ function Actions({
               </button>
             </>
           )}
-          <button
-            className="btn danger"
-            disabled={a.busy}
-            onClick={() => {
-              if (window.confirm('Отменить запись?')) a.run(() => owner.cancel(bk.id))
-            }}
-          >
-            Отменить запись
-          </button>
         </>
       )}
     </Sheet>
