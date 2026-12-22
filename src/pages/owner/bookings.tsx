@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 import { ru } from 'date-fns/locale'
-import { fetchServices, fetchSlots, owner, type OwnerBooking } from '../../lib/api'
+import { fetchServices, fetchSlots, owner, type OwnerBooking, type OwnerCustomerMatch } from '../../lib/api'
 import { money, telHref } from '../../lib/format'
 import { isFullPhone, maskPhone, PHONE_PLACEHOLDER } from '../../lib/phone'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
@@ -167,18 +167,20 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
 function SlotPicker({
   b,
   service,
+  resource,
   onPick,
   picked,
 }: {
   b: Business
   service: string | null
+  resource?: string | null
   onPick: (s: string) => void
   picked: string | null
 }) {
   const [day, setDay] = useState(today(b))
   const q = useQuery({
-    queryKey: ['slots', b.slug, service, day],
-    queryFn: () => fetchSlots(b.slug, service!, day),
+    queryKey: ['slots', b.slug, service, resource, day],
+    queryFn: () => resource ? owner.resourceSlots(b.slug, service!, resource, day) : fetchSlots(b.slug, service!, day),
     enabled: !!service,
   })
   return (
@@ -379,9 +381,41 @@ function AddBooking({
     ? { label: 'Автомобиль', placeholder: 'Марка и модель', empty: 'Не указан' }
     : { label: 'Пожелание (необязательно)', placeholder: 'Например: удобный мастер, комментарий', empty: 'Без пожеланий' }
   const svc = useQuery({ queryKey: ['owner', 'svc', b.slug], queryFn: () => fetchServices(b.slug) })
-  const [service, setService] = useState<string | null>(null)
+  const resources = useQuery({ queryKey: ['owner', 'resources', b.slug], queryFn: () => owner.resources(b.slug) })
+  const prefsKey = `renvio-owner-booking-defaults:${b.slug}`
+  const [savedPrefs] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(prefsKey) ?? '{}') as { service?: unknown; resource?: unknown }
+      return { service: typeof parsed.service === 'string' ? parsed.service : '', resource: typeof parsed.resource === 'string' ? parsed.resource : '' }
+    } catch { return { service: '', resource: '' } }
+  })
+  const [service, setService] = useState<string | null>(savedPrefs.service || null)
+  const [resource, setResource] = useState<string | null>(savedPrefs.resource || null)
   const [slot, setSlot] = useState<string | null>(null)
   const [f, setF] = useState({ name: '', phone: '', car: '' })
+  const [clientSearch, setClientSearch] = useState('')
+  const [selectedCustomer, setSelectedCustomer] = useState<OwnerCustomerMatch | null>(null)
+  const debouncedClientSearch = useDebouncedValue(clientSearch.trim(), 220)
+  const customers = useQuery({
+    queryKey: ['owner', 'customer-search', b.slug, debouncedClientSearch],
+    queryFn: () => owner.searchCustomers(b.slug, debouncedClientSearch),
+    enabled: debouncedClientSearch.length >= 2,
+    staleTime: 30_000,
+  })
+  useEffect(() => {
+    if (svc.data && service && !svc.data.some((item) => item.id === service)) setService(null)
+  }, [svc.data, service])
+  useEffect(() => {
+    if (resources.data?.length && (!resource || !resources.data.some((item) => item.id === resource))) setResource(resources.data[0]!.id)
+  }, [resources.data, resource])
+  useEffect(() => {
+    try { localStorage.setItem(prefsKey, JSON.stringify({ service, resource })) } catch { /* defaults are optional */ }
+  }, [prefsKey, service, resource])
+  const chooseCustomer = (customer: OwnerCustomerMatch) => {
+    setF({ name: customer.customer_name, phone: customer.customer_phone, car: customer.car || '' })
+    setSelectedCustomer(customer)
+    setClientSearch('')
+  }
   const v = Contact(isAuto).safeParse(f)
   return (
     <Sheet title="Новая запись" onClose={onClose}>
@@ -405,7 +439,28 @@ function AddBooking({
           </option>
         ))}
       </select>
-      <SlotPicker b={b} service={service} picked={slot} onPick={setSlot} />
+      <label className="muted small" htmlFor="booking-resource">Мастер</label>
+      <select id="booking-resource" className="field" value={resource ?? ''} onChange={(e) => { setResource(e.target.value || null); setSlot(null) }} disabled={!resources.data?.length}>
+        <option value="">{resources.isPending ? 'Загружаем мастеров…' : 'Выберите мастера…'}</option>
+        {resources.data?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+      <SlotPicker b={b} service={service} resource={resource} picked={slot} onPick={setSlot} />
+      <label className="muted small" htmlFor="booking-customer-search">Найти постоянного клиента</label>
+      <input
+        id="booking-customer-search"
+        className="field"
+        value={selectedCustomer ? `${selectedCustomer.customer_name} · ${selectedCustomer.customer_phone}` : clientSearch}
+        onChange={(e) => { setSelectedCustomer(null); setClientSearch(e.target.value) }}
+        placeholder="Имя или телефон"
+        autoComplete="off"
+      />
+      {!selectedCustomer && debouncedClientSearch.length >= 2 && <div className="booking-customer-results" role="listbox" aria-label="Найденные клиенты">
+        {customers.isPending ? <span className="muted small">Ищем клиента…</span> : customers.isError ? <span className="err small">Не удалось выполнить поиск.</span> : customers.data?.length ? customers.data.map((customer) => (
+          <button type="button" role="option" aria-selected="false" key={`${customer.customer_phone}-${customer.last_seen}`} onClick={() => chooseCustomer(customer)}>
+            <b>{customer.customer_name}</b><span>{customer.customer_phone}{customer.car ? ` · ${customer.car}` : ''}</span>
+          </button>
+        )) : <span className="muted small">Совпадений нет — заполните данные вручную.</span>}
+      </div>}
       {(['name', 'phone', 'car'] as const).map((k) => (
         <input
           key={k}
@@ -421,8 +476,8 @@ function AddBooking({
       ))}
       <button
         className="btn"
-        disabled={!service || !slot || !v.success || a.busy}
-        onClick={() => a.run(() => owner.create(b.slug, { service: service!, start: slot!, name: f.name, phone: f.phone, car: isAuto ? f.car : f.car.trim() || field.empty }))}
+        disabled={!service || !resource || !slot || !v.success || a.busy}
+        onClick={() => a.run(() => owner.create(b.slug, { service: service!, resource: resource!, start: slot!, name: f.name, phone: f.phone, car: isAuto ? f.car : f.car.trim() || field.empty }))}
       >
         Создать запись
       </button>

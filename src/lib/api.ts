@@ -173,6 +173,7 @@ const invokeOwnerTeam = async (body:Record<string,unknown>) => {
 };
 export type OwnerBooking = { id: string; service_id: string; service_name: string; starts_at: string; ends_at: string; status: string; customer_name: string;
   customer_phone: string; car: string; price_cents: number; paid_cents: number; resource_name: string };
+export type OwnerCustomerMatch = { customer_name: string; customer_phone: string; car: string; last_seen: string };
 export type OwnerStats = { visits: number; done: number; booked: number; received_cents: number; expected_cents: number };
 export type OwnerRepeatStats = { completed_visits: number; unique_clients: number; returning_clients: number; returning_visits: number; average_check_cents: number };
 export type OwnerNotificationSettings = { reminder_hours_before: number; repeat_after_days: number; reminder_message: string | null; repeat_message: string | null };
@@ -239,6 +240,9 @@ export const owner = {
     collectCursorPages<OwnerBooking>((cursor) =>
       rpc<CursorPage<OwnerBooking>>('owner_bookings_page', { p_slug: slug, p_from: from, p_to: to, p_limit: 200, p_cursor: cursor })
     ).then((rows) => rows.sort((a, z) => Date.parse(a.starts_at) - Date.parse(z.starts_at) || a.id.localeCompare(z.id))),
+  searchCustomers: (slug: string, query: string) => rpc<OwnerCustomerMatch[]>('owner_search_customers', { p_slug: slug, p_query: query, p_limit: 8 }),
+  resourceSlots: (slug: string, service: string, resource: string, day: string) =>
+    rpc<Slot[]>('owner_resource_slots', { p_slug: slug, p_service: service, p_resource: resource, p_day: day }),
   auditHistoryPage: (slug: string, limit = 50, cursor: Record<string, string> | null = null) =>
     rpc<CursorPage<OwnerAuditEvent>>('owner_audit_history_page', { p_slug: slug, p_limit: limit, p_cursor: cursor }),
   billingNotificationsPage: (slug: string, limit = 50, cursor: Record<string, string> | null = null) =>
@@ -264,8 +268,8 @@ export const owner = {
   cancel: (id: string) => rpc<void>('owner_cancel', { p_booking: id }),
   erase: (id: string) => rpc<void>('owner_erase_customer', { p_booking: id }),
   reschedule: (id: string, start: string) => rpc<boolean>('owner_reschedule', { p_booking: id, p_start: start }),
-  create: (slug: string, a: { service: string; start: string; name: string; phone: string; car: string }) =>
-    rpc<string>('owner_create_booking', { p_slug: slug, p_service: a.service, p_start: a.start, p_name: a.name, p_phone: a.phone, p_car: a.car }),
+  create: (slug: string, a: { service: string; start: string; name: string; phone: string; car: string; resource?: string }) =>
+    rpc<string>('owner_create_booking', { p_slug: slug, p_service: a.service, p_start: a.start, p_name: a.name, p_phone: a.phone, p_car: a.car, ...(a.resource ? { p_resource: a.resource } : {}) }),
   block: (slug: string, resource: string, start: string, end: string) => rpc<string>('owner_block', { p_slug: slug, p_resource: resource, p_start: start, p_end: end }),
   payment: (id: string, cents: number, kind: 'payment' | 'refund') => rpc<void>('owner_add_payment', { p_booking: id, p_amount: cents, p_kind: kind }),
   upsertService: (slug: string, s: { id: string | null; name: string; category: string; cents: number; minutes: number; active: boolean }) =>
@@ -309,7 +313,7 @@ export const owner = {
   sourceStats: (slug: string, from: string, to: string) => rpc<{ source: string; visits: number; received_cents: number }[]>('owner_source_stats', { p_slug: slug, p_from: from, p_to: to }),
   publicReviews: fetchPublicReviews,
 };
-const MSG: [string, string][] = [['slot_taken', 'Это время занято.'], ['exclusion', 'Это время занято.'], ['invalid_slot', 'На это время приём не ведётся.'],
+const MSG: [string, string][] = [['slot_taken', 'Это время занято или мастер уже занят.'], ['exclusion', 'Это время занято.'], ['invalid_slot', 'На это время приём не ведётся.'], ['resource_not_found', 'Выбранный мастер больше недоступен. Обновите форму.'],
   ['billing_paused', 'Приём оплаты за подписки Renvio пока отключён.'],
   ['past_start', 'Это время уже прошло.'], ['refund_exceeds', 'Возврат больше полученной суммы.'], ['bad_transition', 'Это действие недоступно для текущего статуса.'],
   ['forbidden', 'Нет прав для этого действия.'], ['rate_limited', 'Слишком много запросов. Попробуйте позже.'], ['bad_amount', 'Проверьте сумму.'],

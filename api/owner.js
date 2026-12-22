@@ -30,6 +30,8 @@ const OWNER_RPCS = new Set([
   'owner_erase_customer',
   'owner_reschedule',
   'owner_create_booking',
+  'owner_search_customers',
+  'owner_resource_slots',
   'owner_block',
   'owner_add_payment',
   'owner_upsert_service',
