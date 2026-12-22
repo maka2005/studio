@@ -10,7 +10,7 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import type { Business } from '../../lib/tenant'
 import { businessTerms, isAutoBusiness, resourceTerm } from '../../lib/businessTypes'
 import { Sheet } from '../../components/Sheet'
-import { Err, FormErrorSummary, type OwnerFormIssue } from './shared';
+import { Err, FormErrorSummary, MoreMenu, type OwnerFormIssue } from './shared';
 import { STATUS, fmtT, today, useAct } from './shared.logic';
 
 export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'manager'|'staff' }) {
@@ -269,98 +269,35 @@ function Actions({
   return (
     <Sheet
       title={bk.service_name}
-      sub={`${fmtT(b, bk.starts_at, 'd MMMM, HH:mm')}${bk.car ? ` · ${terms.customerExtra.toLocaleLowerCase('ru')}: ${bk.car}` : ''}`}
+      sub={`${fmtT(b, bk.starts_at, 'd MMMM, HH:mm')} · ${bk.resource_name}`}
       onClose={onClose}
     >
-      <Err m={a.msg} />
-      <p className="muted small">
-        {bk.customer_name}, <a href={telHref(bk.customer_phone)}>{bk.customer_phone}</a>
-        {role !== 'staff' && <><br />{money(bk.price_cents / 100, b.currency)} · оплачено {money(bk.paid_cents / 100, b.currency)}</>}
-      </p>
-      <div className="booking-quick-actions" aria-label="Быстрые действия по записи">
-        <a className="btn mini" href={telHref(bk.customer_phone)}>Позвонить</a>
-        <a className="btn ghost mini" href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
-        <button className="btn ghost mini" onClick={() => void copyDetails()}>{copyState === 'done' ? 'Скопировано' : copyState === 'error' ? 'Не скопировано' : 'Копировать детали'}</button>
-        {role !== 'staff' && bk.status === 'booked' && <button className="btn ghost mini" disabled={a.busy} onClick={() => setMove((value) => !value)}>{move ? 'Скрыть перенос' : 'Перенести'}</button>}
-        {role !== 'staff' && bk.status === 'booked' && <button className="btn danger mini" disabled={a.busy} onClick={() => { if (window.confirm('Отменить запись?')) a.run(() => owner.cancel(bk.id)) }}>Отменить</button>}
+      <div className="booking-actions-content">
+        <Err m={a.msg} />
+        <section className="booking-client-card">
+          <div className="booking-client-heading"><b>{bk.customer_name}</b><span className={`pill status-${bk.status}`}>{STATUS[bk.status] ?? bk.status}</span></div>
+          {bk.customer_phone ? <a className="booking-client-phone" href={telHref(bk.customer_phone)}>{bk.customer_phone}</a> : <span className="muted small">Контакт клиента удалён</span>}
+          {bk.car && bk.car !== 'Без пожеланий' && bk.car !== 'Удалено' && <span className="muted small">{terms.customerExtra}: {bk.car}</span>}
+        </section>
+        {!!bk.customer_phone && <div className="booking-contact-actions" aria-label="Связаться с клиентом">
+          <a className="btn" href={telHref(bk.customer_phone)}>Позвонить</a>
+          <a className="btn ghost" href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
+        </div>}
+        <div className="booking-status-actions">
+          {bk.status === 'booked' && <button className="btn" disabled={a.busy} onClick={() => a.run(() => role === 'staff' ? owner.staffSetStatus(bk.id, 'arrived') : owner.setStatus(bk.id, 'arrived'))}>{terms.arrivalAction}</button>}
+          {(bk.status === 'booked' || bk.status === 'arrived') && <button className="btn" disabled={a.busy} onClick={() => a.run(() => role === 'staff' ? owner.staffSetStatus(bk.id, 'done') : owner.setStatus(bk.id, 'done'))}>{terms.finishAction}</button>}
+        </div>
+        <div className="booking-secondary-actions">
+          {role !== 'staff' && bk.status === 'booked' && <button className="btn ghost" disabled={a.busy} onClick={() => setMove((value) => !value)}>{move ? 'Закрыть перенос' : 'Перенести запись'}</button>}
+          <MoreMenu label="Дополнительные действия по записи">
+            <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); void copyDetails() }}>{copyState === 'done' ? 'Детали скопированы' : copyState === 'error' ? 'Не удалось скопировать' : 'Копировать детали'}</button>
+            {role !== 'staff' && bk.status === 'booked' && <button type="button" className="danger" disabled={a.busy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); if (window.confirm('Отменить эту запись?')) a.run(() => owner.cancel(bk.id)) }}>Отменить запись</button>}
+            {role !== 'staff' && <button type="button" className="danger" disabled={a.busy} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); if (window.confirm('Удалить имя, телефон и дополнительные данные клиента из этой записи? Действие необратимо.')) a.run(() => owner.erase(bk.id)) }}>Удалить данные клиента</button>}
+          </MoreMenu>
+        </div>
+        {move && role !== 'staff' && bk.status === 'booked' && <section className="booking-reschedule-panel"><div><b>Новое время</b><span className="muted small">Выберите свободный слот для этой услуги.</span></div><SlotPicker b={b} service={sid} picked={slot} onPick={setSlot} /><button className="btn" disabled={!slot || a.busy} onClick={() => a.run(() => owner.reschedule(bk.id, slot!))}>Подтвердить перенос</button></section>}
+        {role !== 'staff' && <details className="booking-payment-details"><summary><span><b>Оплата</b><small>{money(bk.paid_cents / 100, b.currency)} оплачено из {money(bk.price_cents / 100, b.currency)}</small></span><i aria-hidden="true">⌄</i></summary><div className="booking-payment-body"><label className="muted small" htmlFor={`booking-amount-${bk.id}`}>Сумма оплаты или возврата, {b.currency}</label><input id={`booking-amount-${bk.id}`} className="field" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /><div className="booking-payment-actions"><button className="btn ghost mini" disabled={a.busy || !okAmt} onClick={() => a.run(() => owner.payment(bk.id, cents, 'payment'))}>Внести оплату</button><button className="btn ghost mini" disabled={a.busy || !okAmt} onClick={() => a.run(() => owner.payment(bk.id, cents, 'refund'))}>Вернуть</button></div></div></details>}
       </div>
-      <div className="row wrap">
-        {bk.status === 'booked' && (
-          <button
-            className="btn mini"
-            disabled={a.busy}
-            onClick={() => a.run(() => role === 'staff' ? owner.staffSetStatus(bk.id, 'arrived') : owner.setStatus(bk.id, 'arrived'))}
-          >
-            {terms.arrivalAction}
-          </button>
-        )}
-        {(bk.status === 'booked' || bk.status === 'arrived') && (
-          <button
-            className="btn mini"
-            disabled={a.busy}
-            onClick={() => a.run(() => role === 'staff' ? owner.staffSetStatus(bk.id, 'done') : owner.setStatus(bk.id, 'done'))}
-          >
-            {terms.finishAction}
-          </button>
-        )}
-      </div>
-      {role !== 'staff' && <><label className="muted small" htmlFor="amt">
-        Сумма оплаты или возврата, {b.currency}
-      </label>
-      <input
-        id="amt"
-        className="field"
-        inputMode="decimal"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-      />
-      <div className="row wrap">
-        <button
-          className="btn ghost mini"
-          disabled={a.busy || !okAmt}
-          onClick={() => a.run(() => owner.payment(bk.id, cents, 'payment'))}
-        >
-          Внести оплату
-        </button>
-        <button
-          className="btn ghost mini"
-          disabled={a.busy || !okAmt}
-          onClick={() => a.run(() => owner.payment(bk.id, cents, 'refund'))}
-        >
-          Вернуть
-        </button>
-      </div>
-      <button
-        className="btn ghost"
-        disabled={a.busy}
-        onClick={() => {
-          if (
-            window.confirm(
-              `Удалить имя, телефон и дополнительные данные клиента из этой записи? Действие необратимо.`,
-            )
-          )
-            a.run(() => owner.erase(bk.id))
-        }}
-      >
-        Удалить данные клиента
-      </button>
-      </>}
-      {role !== 'staff' && bk.status === 'booked' && (
-        <>
-          {move && (
-            <>
-              <SlotPicker b={b} service={sid} picked={slot} onPick={setSlot} />
-              <button
-                className="btn"
-                disabled={!slot || a.busy}
-                onClick={() => a.run(() => owner.reschedule(bk.id, slot!))}
-              >
-                Перенести на выбранное время
-              </button>
-            </>
-          )}
-        </>
-      )}
     </Sheet>
   )
 }

@@ -187,6 +187,25 @@ body:has(.admin-main){padding-bottom:24px}
 .admin-booking .pill{padding:5px 11px;border:1px solid rgba(255,255,255,.08);background:#1c2027}
 .booking-quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px}
 .booking-quick-actions .btn{width:auto;margin:0;text-decoration:none}
+.booking-actions-content{display:grid;gap:13px;padding-bottom:3px}
+.booking-client-card{display:grid;gap:5px;padding:14px 15px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#12151a,#0e1014)}
+.booking-client-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.booking-client-heading>b{min-width:0;font-size:16px;overflow-wrap:anywhere}
+.booking-client-heading .pill{flex:0 0 auto;padding:4px 9px;font-size:11px}
+.booking-client-phone{width:max-content;color:#dce6f8;font-size:14px;font-weight:600;text-decoration:none}.booking-client-phone:hover{text-decoration:underline;text-underline-offset:3px}
+.booking-contact-actions,.booking-status-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.booking-contact-actions .btn,.booking-status-actions .btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:10px 12px;text-align:center;text-decoration:none;font-size:13px}
+.booking-secondary-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px}
+.booking-secondary-actions>.btn{min-height:38px;margin:0;padding:8px 12px;font-size:13px}
+.booking-secondary-actions .admin-more-menu{margin-left:auto}
+.booking-secondary-actions .admin-more-menu>summary{width:42px;height:38px;border-radius:12px;font-size:22px;background:#111318}
+.booking-secondary-actions .admin-more-panel{min-width:220px;max-width:calc(100vw - 50px)}
+.booking-secondary-actions .admin-more-panel button{white-space:normal;font-size:13px}
+.booking-reschedule-panel{display:grid;gap:10px;padding:14px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--accent) 5%,#0d0f13)}
+.booking-reschedule-panel>div:first-child{display:grid;gap:3px}.booking-reschedule-panel>.btn{min-height:44px;margin:0}
+.booking-payment-details{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#0e1014}
+.booking-payment-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;list-style:none;cursor:pointer}
+.booking-payment-details>summary::-webkit-details-marker{display:none}.booking-payment-details>summary>span{display:grid;gap:3px}.booking-payment-details>summary b{font-size:13px}.booking-payment-details>summary small{color:var(--muted);font-size:11px}.booking-payment-details>summary i{color:var(--muted);font-size:19px;font-style:normal;transition:transform .18s}.booking-payment-details[open]>summary i{transform:rotate(180deg)}
+.booking-payment-body{display:grid;gap:8px;padding:0 14px 14px;border-top:1px solid #ffffff0b}.booking-payment-body>label{padding-top:11px}.booking-payment-body .field{margin:0}.booking-payment-actions{display:flex;flex-wrap:wrap;gap:8px}.booking-payment-actions .btn{min-height:40px;margin:0}
 .booking-customer-results{display:grid;gap:4px;margin-top:-8px;padding:5px;border:1px solid var(--line);border-radius:13px;background:#111318}
 .booking-customer-results>button{display:grid;gap:3px;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .booking-customer-results>button:hover{background:#1a1d24}
