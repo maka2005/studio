@@ -121,35 +121,47 @@ export function Settings({ b }: { b: Business }) {
   )
 
   const validateHours = (hours: typeof f.hours) => {
-    for (const [, h] of Object.entries(hours))
-      if (h && (!Time.safeParse(h[0]).success || !Time.safeParse(h[1]).success || h[0] >= h[1])) return 'Неверные часы работы: начало раньше конца, формат ЧЧ:ММ.'
+    for (const [day, h] of Object.entries(hours))
+      if (h && (!Time.safeParse(h[0]).success || !Time.safeParse(h[1]).success || h[0] >= h[1])) return { message: 'Неверные часы работы: проверьте формат ЧЧ:ММ и укажите начало раньше конца.', targetId: `hours-${day}-from` }
     return null
   }
   const validateBreaks = (breaks: typeof f.breaks, hours: typeof f.hours) => {
     for (const [k, arr] of Object.entries(breaks || {})) {
       if (!arr) continue
       const h = hours[k]
-      for (const br of arr) {
-        if (!Time.safeParse(br[0]).success || !Time.safeParse(br[1]).success || br[0] >= br[1]) return 'Неверное время перерыва: формат ЧЧ:ММ, начало раньше конца.'
-        if (h && (br[0] < h[0] || br[1] > h[1])) return 'Перерыв должен быть внутри рабочего времени дня.'
+      for (const [index, br] of arr.entries()) {
+        if (!Time.safeParse(br[0]).success || !Time.safeParse(br[1]).success || br[0] >= br[1]) return { message: 'Проверьте формат ЧЧ:ММ и укажите начало раньше конца.', targetId: `break-${k}-${index}-from` }
+        if (h && (br[0] < h[0] || br[1] > h[1])) return { message: 'Время перерыва должно быть внутри рабочего времени.', targetId: `break-${k}-${index}-from` }
       }
     }
     return null
   }
 
   const save = async () => {
+    const fail = (message: string, targetId: string) => {
+      setOk(false)
+      setMsg(message)
+      window.setTimeout(() => {
+        const target = document.getElementById(targetId)
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        ;(target as HTMLElement | null)?.focus({ preventScroll: true })
+      }, 0)
+    }
     const hErr = validateHours(f.hours)
-    if (hErr) { setOk(false); setMsg(hErr); return }
+    if (hErr) { fail(hErr.message, hErr.targetId); return }
     const bErr = validateBreaks(f.breaks, f.hours)
-    if (bErr) { setOk(false); setMsg(bErr); return }
-    if (f.route_url && !/^https:\/\//.test(f.route_url)) { setOk(false); setMsg('Ссылка 2ГИС должна начинаться с https://'); return }
-    if (!isFullPhone(f.phone)) { setOk(false); setMsg('Введите корректный телефон в формате +7 (700) 000-00-00.'); return }
-    if (f.name.trim().length < 2 || f.name.trim().length > 100) { setOk(false); setMsg('Название студии должно содержать от 2 до 100 символов.'); return }
-    if (!f.address.trim()) { setOk(false); setMsg('Укажите адрес.'); return }
-    const nums = [Number(f.buffer_minutes), Number(f.slot_minutes), Number(f.cancel_hours), Number(f.reschedule_hours)]
-    if (nums.some((n) => !Number.isFinite(n) || n < 0)) { setOk(false); setMsg('Проверьте числовые настройки расписания.'); return }
-    if (Number(f.slot_minutes) < 5 || Number(f.slot_minutes) > 240) { setOk(false); setMsg('Шаг слотов должен быть от 5 до 240 минут.'); return }
-    if (Number(f.buffer_minutes) > 240 || Number(f.cancel_hours) > 168 || Number(f.reschedule_hours) > 168) { setOk(false); setMsg('Проверьте лимиты настроек (буфер до 240 мин, окна отмены/переноса до 168 ч).'); return }
+    if (bErr) { fail(bErr.message, bErr.targetId); return }
+    if (f.route_url && !/^https:\/\//.test(f.route_url)) { fail('Ссылка 2ГИС должна начинаться с https://.', 'ru'); return }
+    if (!isFullPhone(f.phone)) { fail('Введите полный телефон в формате +7 (700) 000-00-00.', 'ph'); return }
+    if (f.name.trim().length < 2 || f.name.trim().length > 100) { fail('Название студии должно содержать от 2 до 100 символов.', 'studio-name'); return }
+    if (!f.address.trim()) { fail('Введите адрес студии.', 'ad'); return }
+    const numericFields = [[f.buffer_minutes, 'bufm'], [f.slot_minutes, 'slotm'], [f.cancel_hours, 'canch'], [f.reschedule_hours, 'resh']] as const
+    const badNumber = numericFields.find(([value]) => !Number.isFinite(Number(value)) || Number(value) < 0)
+    if (badNumber) { fail('Введите число 0 или больше.', badNumber[1]); return }
+    if (Number(f.slot_minutes) < 5 || Number(f.slot_minutes) > 240) { fail('Шаг слотов должен быть от 5 до 240 минут.', 'slotm'); return }
+    if (Number(f.buffer_minutes) > 240) { fail('Буфер не должен превышать 240 минут.', 'bufm'); return }
+    if (Number(f.cancel_hours) > 168) { fail('Минимальное время для отмены не должно превышать 168 часов.', 'canch'); return }
+    if (f.client_reschedule_enabled && Number(f.reschedule_hours) > 168) { fail('Минимальное время для переноса не должно превышать 168 часов.', 'resh'); return }
     await m.mutateAsync()
   }
 
@@ -207,7 +219,7 @@ export function Settings({ b }: { b: Business }) {
               <b style={{ width: 28 }}>{l}</b>
               <label className="row small"><input type="checkbox" checked={!h} onChange={(e) => setHour(k, e.target.checked ? null : ['09:00', '17:00'])} />Выходной</label>
               {h && (<>
-                <input aria-label={`${l} с`} className="field" style={{ width: 100 }} value={h[0]} onChange={(e) => setHour(k, [e.target.value, h[1]])} />
+                <input id={`hours-${k}-from`} aria-label={`${l} с`} className="field" style={{ width: 100 }} value={h[0]} onChange={(e) => setHour(k, [e.target.value, h[1]])} />
                 <input aria-label={`${l} до`} className="field" style={{ width: 100 }} value={h[1]} onChange={(e) => setHour(k, [h[0], e.target.value])} />
               </>)}
             </div>
@@ -230,7 +242,7 @@ export function Settings({ b }: { b: Business }) {
               {dayHours && brs.length === 0 && <span className="muted small">Перерывов нет</span>}
               {dayHours && brs.map((br, i) => (
                 <div className="row wrap" key={i} style={{ gap: 8, alignItems: 'center' }}>
-                  <input aria-label={`${l} перерыв с`} className="field" style={{ width: 100 }} value={br[0]} onChange={(e) => update(i, 0, e.target.value)} />
+                  <input id={`break-${k}-${i}-from`} aria-label={`${l} перерыв с`} className="field" style={{ width: 100 }} value={br[0]} onChange={(e) => update(i, 0, e.target.value)} />
                   <span>—</span>
                   <input aria-label={`${l} перерыв до`} className="field" style={{ width: 100 }} value={br[1]} onChange={(e) => update(i, 1, e.target.value)} />
                   <button type="button" className="btn ghost mini" onClick={() => remove(i)}>Удалить</button>

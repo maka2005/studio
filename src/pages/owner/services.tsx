@@ -131,7 +131,7 @@ export function Services({ b }: { b: Business }) {
                 <div className="admin-service-table-head"><span>Услуга</span><span>Категория</span><span>Цена</span><span>Длительность</span></div>
                 {visibleRows.map((s) => <ServiceRow key={s.id + s.name} b={b} s={s} categoryOptions={options} onSaved={saved} />)}
               </div>
-              {rows.length === 0 && <p className="muted">{visibilityFilter === 'Архив' && !search.trim() ? 'Архив пока пуст.' : 'По этому запросу услуги не найдены.'}</p>}
+              {rows.length === 0 && <div className="admin-empty admin-empty-compact"><b>{visibilityFilter === 'Архив' && !search.trim() ? 'Архив пока пуст' : 'Услуги не найдены'}</b><p className="muted small">{visibilityFilter === 'Архив' && !search.trim() ? 'Скрытые услуги появятся здесь. Их можно вернуть в клиентский список.' : 'Измените поиск или фильтры, чтобы увидеть подходящие услуги.'}</p>{(search || categoryFilter !== 'Все услуги' || visibilityFilter !== 'Активные') && <button className="link" onClick={() => { setSearch(''); setCategoryFilter('Все услуги'); setVisibilityFilter('Активные'); setServicePage(1) }}>Сбросить фильтры</button>}</div>}
               {rows.length > pageSize && <nav className="admin-service-pagination" aria-label="Страницы списка услуг">
                 <button className="admin-page-button" disabled={currentPage === 1} onClick={() => setServicePage(currentPage - 1)}>Назад</button>
                 <span className="muted small">Страница <b>{currentPage}</b> из {pageCount}</span>

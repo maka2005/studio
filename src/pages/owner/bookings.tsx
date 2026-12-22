@@ -10,7 +10,7 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import type { Business } from '../../lib/tenant'
 import { businessTerms, isAutoBusiness, resourceTerm } from '../../lib/businessTypes'
 import { Sheet } from '../../components/Sheet'
-import { Err } from './shared';
+import { Err, FormErrorSummary, type OwnerFormIssue } from './shared';
 import { STATUS, fmtT, today, useAct } from './shared.logic';
 
 export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'manager'|'staff' }) {
@@ -119,6 +119,7 @@ export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'m
           <b>{list.data.length === 0 ? 'На этот период записей пока нет' : 'По вашему запросу ничего не найдено'}</b>
           <p className="muted small">{list.data.length === 0 ? 'Новые записи появятся здесь автоматически.' : 'Попробуйте изменить запрос или очистить фильтры.'}</p>
           {(search || statusFilter !== 'all' || resourceFilter !== 'all') && <button className="link" onClick={() => { setSearch(''); setStatusFilter('all'); setResourceFilter('all') }}>Очистить фильтры</button>}
+          {list.data.length === 0 && role !== 'staff' && <button className="btn mini" onClick={() => setAdd(true)}>Создать запись</button>}
         </div>
       ) : mode === 'week' ? (
         <div className="week-calendar">
@@ -168,12 +169,14 @@ function SlotPicker({
   b,
   service,
   resource,
+  dateId,
   onPick,
   picked,
 }: {
   b: Business
   service: string | null
   resource?: string | null
+  dateId?: string
   onPick: (s: string) => void
   picked: string | null
 }) {
@@ -186,6 +189,7 @@ function SlotPicker({
   return (
     <>
       <input
+        id={dateId}
         aria-label="Дата"
         className="field"
         type="date"
@@ -199,7 +203,7 @@ function SlotPicker({
       ) : q.isError ? (
         <p className="err">Не удалось получить время.</p>
       ) : q.data.length === 0 ? (
-        <p className="muted">В этот день приёма нет.</p>
+        <p className="muted">{resource ? 'У этого мастера нет свободного времени в этот день.' : 'В этот день приёма нет.'}</p>
       ) : (
         <div className="chips">
           {q.data.map((s) => (
@@ -395,6 +399,7 @@ function AddBooking({
   const [f, setF] = useState({ name: '', phone: '', car: '' })
   const [clientSearch, setClientSearch] = useState('')
   const [selectedCustomer, setSelectedCustomer] = useState<OwnerCustomerMatch | null>(null)
+  const [submitted, setSubmitted] = useState(false)
   const debouncedClientSearch = useDebouncedValue(clientSearch.trim(), 220)
   const customers = useQuery({
     queryKey: ['owner', 'customer-search', b.slug, debouncedClientSearch],
@@ -417,14 +422,32 @@ function AddBooking({
     setClientSearch('')
   }
   const v = Contact(isAuto).safeParse(f)
+  const formIssues: OwnerFormIssue[] = []
+  if (!service) formIssues.push({ field: 'Услуга', message: 'Выберите услугу.', targetId: 'new-booking-service' })
+  if (!resource) formIssues.push({ field: 'Мастер', message: 'Выберите мастера.', targetId: 'booking-resource' })
+  if (!slot) formIssues.push({ field: 'Время', message: 'Выберите свободный слот.', targetId: 'new-booking-date' })
+  if (!f.name.trim()) formIssues.push({ field: 'Имя', message: 'Введите имя клиента.', targetId: 'new-booking-name' })
+  if (!isFullPhone(f.phone)) formIssues.push({ field: 'Телефон', message: 'Введите полный номер телефона.', targetId: 'new-booking-phone' })
+  if (isAuto && f.car.trim().length < 2) formIssues.push({ field: 'Автомобиль', message: 'Укажите марку и модель.', targetId: 'new-booking-car' })
+  const createBooking = () => {
+    setSubmitted(true)
+    if (formIssues.length || !v.success) {
+      const target = document.getElementById(formIssues[0]?.targetId ?? 'new-booking-name')
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      ;(target as HTMLElement | null)?.focus({ preventScroll: true })
+      return
+    }
+    a.run(() => owner.create(b.slug, { service: service!, resource: resource!, start: slot!, name: f.name, phone: f.phone, car: isAuto ? f.car : f.car.trim() || field.empty }))
+  }
   return (
     <Sheet title="Новая запись" onClose={onClose}>
       <Err m={a.msg} />
-      <label className="muted small" htmlFor="sv">
+      {submitted && <FormErrorSummary issues={formIssues} />}
+      <label className="muted small" htmlFor="new-booking-service">
         Услуга
       </label>
       <select
-        id="sv"
+        id="new-booking-service"
         className="field"
         value={service ?? ''}
         onChange={(e) => {
@@ -444,7 +467,7 @@ function AddBooking({
         <option value="">{resources.isPending ? 'Загружаем мастеров…' : 'Выберите мастера…'}</option>
         {resources.data?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
-      <SlotPicker b={b} service={service} resource={resource} picked={slot} onPick={setSlot} />
+      <SlotPicker b={b} service={service} resource={resource} dateId="new-booking-date" picked={slot} onPick={setSlot} />
       <label className="muted small" htmlFor="booking-customer-search">Найти постоянного клиента</label>
       <input
         id="booking-customer-search"
@@ -464,6 +487,7 @@ function AddBooking({
       {(['name', 'phone', 'car'] as const).map((k) => (
         <input
           key={k}
+          id={`new-booking-${k}`}
           className="field"
           placeholder={{ name: 'Имя', phone: PHONE_PLACEHOLDER, car: field.placeholder }[k]}
           aria-label={{ name: 'Имя', phone: 'Телефон', car: field.label }[k]}
@@ -476,10 +500,10 @@ function AddBooking({
       ))}
       <button
         className="btn"
-        disabled={!service || !resource || !slot || !v.success || a.busy}
-        onClick={() => a.run(() => owner.create(b.slug, { service: service!, resource: resource!, start: slot!, name: f.name, phone: f.phone, car: isAuto ? f.car : f.car.trim() || field.empty }))}
+        disabled={a.busy}
+        onClick={createBooking}
       >
-        Создать запись
+        {a.busy ? 'Создаём запись…' : 'Создать запись'}
       </button>
     </Sheet>
   )

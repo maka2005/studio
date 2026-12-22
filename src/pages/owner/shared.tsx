@@ -8,6 +8,21 @@ export const Err = ({ m }: { m: string | null }) =>
     </p>
   ) : null
 
+export type OwnerFormIssue = { field: string; message: string; targetId: string }
+
+export function FormErrorSummary({ issues }: { issues: OwnerFormIssue[] }) {
+  if (!issues.length) return null
+  const focus = (id: string) => {
+    const target = document.getElementById(id) as HTMLElement | null
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target?.focus({ preventScroll: true })
+  }
+  return <div className="owner-form-errors" role="alert" aria-live="assertive">
+    <b>Проверьте перед сохранением:</b>
+    <ul>{issues.map((issue) => <li key={issue.targetId}><button type="button" onClick={() => focus(issue.targetId)}>{issue.field}: {issue.message} · Исправить</button></li>)}</ul>
+  </div>
+}
+
 export function ExportButton({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
