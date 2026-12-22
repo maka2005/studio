@@ -233,18 +233,6 @@ body:has(.admin-main){padding-bottom:24px}
 /* ===== Кабинет: боковая навигация (ПК) и компактная навигация (телефон) ===== */
 .admin-layout{display:grid;grid-template-columns:248px minmax(0,1fr);gap:24px;align-items:start}
 .admin-main{min-width:0}
-.owner-quick-nav{display:grid;gap:12px;margin:0 0 16px;padding:14px 16px;border:1px solid rgba(255,255,255,.07);border-radius:18px;background:linear-gradient(120deg,rgba(20,23,30,.9),rgba(12,13,16,.88))}
-.owner-quick-nav__heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.owner-quick-nav__heading>div{display:grid;gap:3px}.owner-quick-nav__heading>div>b{font-size:13px;letter-spacing:.01em}.owner-quick-nav__heading>div>span{font-size:11px}
-.owner-quick-nav__heading .btn{width:auto;margin:0;padding:8px 12px}
-.owner-quick-nav__links{display:flex;flex-wrap:wrap;gap:7px}
-.owner-quick-nav__link{min-height:36px;padding:8px 13px;border:1px solid var(--line);border-radius:11px;background:#101216;color:#c7ced9;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;transition:background .16s,border-color .16s,color .16s,transform .16s}
-.owner-quick-nav__link:hover{background:#1a1d24;color:#fff;transform:translateY(-1px)}
-.owner-quick-nav__link.is-current{background:color-mix(in srgb,var(--accent) 16%,#101216);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:#fff}
-.owner-quick-nav__settings{padding-top:12px;border-top:1px solid var(--line)}.owner-quick-nav__settings>p{margin:0 0 10px}
-.owner-quick-nav__options{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}
-.owner-quick-nav__option{display:flex;align-items:center;gap:9px;min-height:38px;padding:7px 9px;border:1px solid rgba(255,255,255,.05);border-radius:10px;background:#101216;color:#c2c9d4;font-size:12px;cursor:pointer}
-.owner-quick-nav__option input{accent-color:var(--accent);width:16px;height:16px;margin:0}
 .admin-main:has(.owner-save-dock){padding-bottom:132px}
 .owner-save-dock{position:fixed;z-index:250;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);width:min(520px,calc(100vw - 32px));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:10px 12px 10px 16px;border:1px solid #ffffff12;border-radius:17px;background:rgba(19,22,28,.96);box-shadow:0 12px 36px #0008,0 0 0 1px #0003;backdrop-filter:blur(18px);animation:owner-save-in .22s cubic-bezier(.2,.75,.25,1) both}
 .owner-save-dock.is-exiting{animation:owner-save-out .18s ease-in both}
