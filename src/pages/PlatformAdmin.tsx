@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { RecoveryPassword } from '../components/RecoveryPassword';
 import { Toaster } from '../components/Toaster';
-import { recoveryLink, supabase } from '../lib/supabase';
+import { clearLegacySupabaseSession, recoveryLink, supabase } from '../lib/supabase';
 import '../styles.css';
 import './platform.css';
 import { call, errText, platformAuth } from './platform-admin/shared.logic';
@@ -30,7 +30,16 @@ export function PlatformAdmin() {
       if(!me.user){
         const legacy=(await supabase.auth.getSession()).data.session;
         if(!legacy){setStep('login');return}
-        try{await platformAuth('migrate',{access_token:legacy.access_token,refresh_token:legacy.refresh_token});await supabase.auth.signOut({scope:'local'});me=await platformAuth('session')}catch{await supabase.auth.signOut({scope:'local'});setStep('login');return}
+        try {
+          await platformAuth('migrate', { access_token: legacy.access_token, refresh_token: legacy.refresh_token });
+          clearLegacySupabaseSession();
+          me = await platformAuth('session');
+        } catch (error) {
+          if ((error as Error).message === 'invalid_session') clearLegacySupabaseSession();
+          setMsg(errText(error));
+          setStep('login');
+          return;
+        }
       }
       if(!me.authorized){try{await call('bootstrap');void check();return}catch{setStep('denied');return}}
       setRole(String(me.role ?? 'read_only'));

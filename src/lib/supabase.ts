@@ -22,4 +22,17 @@ export const recoveryLink = {
   failed: /[#&](error|error_code)=/.test(initialHash) && !/access_token=/.test(initialHash),
 };
 
-export const supabase = createClient(supabaseUrl, import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'anon');
+const storageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+export const supabase = createClient(supabaseUrl, import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'anon', {
+  auth: { storageKey },
+});
+
+// The migrated cookie uses the same server session. Signing out would revoke it.
+export function clearLegacySupabaseSession() {
+  supabase.auth.stopAutoRefresh();
+  if (typeof localStorage !== 'undefined') {
+    for (const key of [storageKey, `${storageKey}-code-verifier`, `${storageKey}-user`]) {
+      localStorage.removeItem(key);
+    }
+  }
+}

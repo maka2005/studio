@@ -3,7 +3,7 @@ import { Logo } from '../../components/BrandMark';
 import { PasswordInput } from '../../components/PasswordInput';
 import { supabase } from '../../lib/supabase';
 import { publicUrl } from '../../lib/publicUrl';
-import { platformAuth } from './shared.logic';
+import { errText, platformAuth } from './shared.logic';
 
 export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState(msg); const [busy, setBusy] = useState(false); const [info, setInfo] = useState('');
@@ -18,7 +18,7 @@ export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try{await platformAuth('login',{email:email.trim(),password})}catch{setBusy(false);setErr('Неверный email или пароль.');return}
+    try{await platformAuth('login',{email:email.trim(),password})}catch(error){setBusy(false);setErr(errText(error));return}
     setBusy(false);
     onDone();
   };

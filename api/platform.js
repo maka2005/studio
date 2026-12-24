@@ -144,7 +144,21 @@ const refreshSession = async (cfg, token) => {
     },
     body: JSON.stringify({ refresh_token: token }),
   });
+  if (r.status === 429 || r.status >= 500) {
+    throw Object.assign(new Error('auth_unavailable'), { status: r.status === 429 ? 429 : 503 });
+  }
   return r.ok ? r.json() : null;
+};
+
+// Call only after Supabase has verified the token through /auth/v1/user.
+const sessionIdentity = (token) => {
+  try {
+    const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+    return typeof claims.sub === 'string' && typeof claims.session_id === 'string'
+      ? { user: claims.sub, session: claims.session_id } : null;
+  } catch {
+    return null;
+  }
 };
 
 const jwtExpiry = (token) => {
@@ -343,13 +357,30 @@ async function handler(req, res) {
       if (!access || !refresh) {
         return send(res, 400, { error: 'bad_request' });
       }
+      const originalUser = await authFetch(cfg, access, '/auth/v1/user');
+      if (originalUser.status === 429 || originalUser.status >= 500) {
+        return send(res, originalUser.status === 429 ? 429 : 503, { error: originalUser.status === 429 ? 'rate_limited' : 'temporarily_unavailable' });
+      }
+      const originalIdentity = sessionIdentity(access);
+      const original = originalUser.ok ? await originalUser.json() : null;
+      if (!originalIdentity || !original?.id || originalIdentity.user !== original.id) {
+        return send(res, 401, { error: 'invalid_session' });
+      }
       const migratedSession = await refreshSession(cfg, refresh);
       if (!migratedSession?.access_token || !migratedSession?.refresh_token) {
         return send(res, 401, { error: 'invalid_session' });
       }
       const user = await authFetch(cfg, migratedSession.access_token, '/auth/v1/user');
+      if (user.status === 429 || user.status >= 500) {
+        return send(res, user.status === 429 ? 429 : 503, { error: user.status === 429 ? 'rate_limited' : 'temporarily_unavailable' });
+      }
       if (!user.ok) {
-        return send(res, 401, { error: 'unauthorized' });
+        return send(res, 401, { error: 'invalid_session' });
+      }
+      const refreshed = await user.json();
+      const refreshedIdentity = sessionIdentity(migratedSession.access_token);
+      if (!refreshedIdentity || refreshed.id !== original.id || refreshedIdentity.user !== original.id || refreshedIdentity.session !== originalIdentity.session) {
+        return send(res, 401, { error: 'invalid_session' });
       }
       const me = await edge(cfg, migratedSession.access_token, 'whoami');
       if (!me.ok) {

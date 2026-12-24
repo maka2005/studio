@@ -39,7 +39,7 @@ export function Login({ slug }: { slug: string }) {
     setErr(null)
     try {
       const body = await ownerRequest<{error?:string}>('login',{email:email.trim(),password,slug})
-      if (body?.error === 'rate_limited') setErr('Слишком много попыток входа. Подождите 15 минут и попробуйте снова.')
+      if (body?.error === 'rate_limited') setErr('Слишком много попыток входа. Подождите немного и попробуйте снова.')
       else if (body?.error === 'bad_credentials') setErr('Неверная почта или пароль.')
       else if (!body || body.error) setErr('Не удалось войти. Проверьте соединение и повторите позже.')
       else {
@@ -55,7 +55,7 @@ export function Login({ slug }: { slug: string }) {
         setErr('Эта почта не привязана к данной организации.')
       }
       else if (reason === 'bad_credentials') setErr('Неверная почта или пароль.')
-      else if (reason === 'rate_limited') setErr('Слишком много попыток входа. Подождите 15 минут и попробуйте снова.')
+      else if (reason === 'rate_limited') setErr('Слишком много попыток входа. Подождите немного и попробуйте снова.')
       else setErr('Не удалось связаться с сервером. Проверьте интернет и повторите.')
     } finally {
       setBusy(false)
