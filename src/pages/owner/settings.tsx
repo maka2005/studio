@@ -383,7 +383,11 @@ export function Media({ b }: { b: Business }) {
       setSavedDraft(JSON.stringify([logo, hero, socialImage, works]))
       const old = trash.current
       trash.current = []
-      old.forEach((u) => void removeByUrl(u))
+      void Promise.allSettled([...new Set(old)].map(removeByUrl)).then((results) => {
+        if (results.some((result) => result.status === 'rejected')) {
+          setMsg('Настройки сохранены. Не удалось удалить часть старых файлов.')
+        }
+      })
       void qc.invalidateQueries({ queryKey: ['business', b.slug] })
     },
     onError: (e) => {
