@@ -66,10 +66,10 @@ Deno.serve(withEdgeObservability('owner-login', async (req, { requestId }) => {
   type Row = { role: string; tenants: { slug: string; config: { name?: string } | null } };
   const rows = (memberships ?? []) as unknown as Row[];
   if (!rows.some((m) => m.tenants.slug === slug)) {
-    // Пароль верный, но к этой организации доступа нет: сессию не выдаём и гасим её.
+    // Do not disclose whether this email has an account or which organizations it can access.
     await admin.auth.admin.signOut(data.session.access_token, 'local').catch(() => undefined);
-    // Показываем только организации самого пользователя (он только что подтвердил личность паролем).
-    return json(req, { error: 'wrong_organization', organizations: rows.slice(0, 5).map((m) => ({ slug: m.tenants.slug, name: m.tenants.config?.name ?? m.tenants.slug })) }, 403);
+    log('no_membership');
+    return json(req, { error: 'bad_credentials' }, 401);
   }
   return json(req, { session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token } });
 }));

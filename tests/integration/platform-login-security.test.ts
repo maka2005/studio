@@ -57,6 +57,78 @@ describe('platform login security', () => {
     expect(JSON.parse(res.body)).toEqual({ error: 'rate_limited' });
   });
 
+  it('uses the same login error for a non-admin account as for an invalid password', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('grant_type=password')) return reply({}, 400);
+      throw new Error('Unexpected request');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const invalid = response();
+    await platformHandler(
+      request('login', { email: 'a@example.test', password: 'wrong' }),
+      invalid.res,
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('grant_type=password'))
+          return reply({ access_token: 'access', refresh_token: 'refresh' });
+        if (url.endsWith('/auth/v1/user')) return reply({ id: 'ordinary-user' });
+        if (url.endsWith('/functions/v1/platform-admin')) {
+          const action = JSON.parse(String(init?.body)).action;
+          return reply(
+            { error: 'forbidden' },
+            action === 'whoami' || action === 'bootstrap' ? 403 : 200,
+          );
+        }
+        throw new Error('Unexpected request');
+      }),
+    );
+    const nonAdmin = response();
+    await platformHandler(
+      request('login', { email: 'a@example.test', password: 'valid-password' }),
+      nonAdmin.res,
+    );
+    expect(nonAdmin.res.statusCode).toBe(invalid.res.statusCode);
+    expect(JSON.parse(nonAdmin.res.body)).toEqual(JSON.parse(invalid.res.body));
+    expect(nonAdmin.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('keeps first platform-admin bootstrap and authorized login working', async () => {
+    let bootstrapped = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('grant_type=password'))
+          return reply({ access_token: 'access', refresh_token: 'refresh' });
+        if (url.endsWith('/auth/v1/user')) return reply({ id: 'platform-owner' });
+        if (url.endsWith('/functions/v1/platform-admin')) {
+          const action = JSON.parse(String(init?.body)).action;
+          if (action === 'bootstrap') {
+            bootstrapped = true;
+            return reply({ ok: true });
+          }
+          if (action === 'whoami') {
+            return bootstrapped
+              ? reply({ data: { role: 'owner', mfa_required: true } })
+              : reply({ error: 'forbidden' }, 403);
+          }
+          return reply({ ok: true });
+        }
+        throw new Error('Unexpected request');
+      }),
+    );
+    const { res, headers } = response();
+    await platformHandler(
+      request('login', { email: 'a@example.test', password: 'valid-password' }),
+      res,
+    );
+    expect(bootstrapped).toBe(true);
+    expect(res.statusCode).toBe(200);
+    expect(headers['set-cookie']).toBeDefined();
+  });
+
   it.each([
     ['other-user', 'session-a'],
     ['user-a', 'session-b'],

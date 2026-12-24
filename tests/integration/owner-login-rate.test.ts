@@ -10,6 +10,7 @@ function harness(
     passwordValid?: boolean;
     ipAllowed?: boolean;
     emailAllowed?: boolean;
+    hasMembership?: boolean;
     authStatus?: number;
   } = {},
 ) {
@@ -34,12 +35,24 @@ function harness(
         }
       : { data: {}, error: { status: options.authStatus ?? 400 } },
   );
+  const signOut = vi.fn(async () => ({ error: null }));
   const createClient = () => ({
     rpc,
-    auth: { signInWithPassword: signIn },
+    auth: { signInWithPassword: signIn, admin: { signOut } },
     from: () => ({
       select: () => ({
-        eq: async () => ({ data: [{ role: 'owner', tenants: { slug: 'demo' } }], error: null }),
+        eq: async () => ({
+          data: [
+            {
+              role: 'owner',
+              tenants:
+                options.hasMembership === false
+                  ? { slug: 'another-studio', config: { name: 'Private studio' } }
+                  : { slug: 'demo', config: { name: 'Demo' } },
+            },
+          ],
+          error: null,
+        }),
       }),
     }),
   });
@@ -98,7 +111,7 @@ function harness(
         body: JSON.stringify({ email: 'owner@example.test', password: 'password', slug: 'demo' }),
       }),
     );
-  return { request, rpc, signIn };
+  return { request, rpc, signIn, signOut };
 }
 
 describe('owner login failure limits', () => {
@@ -125,5 +138,12 @@ describe('owner login failure limits', () => {
     const h = harness({ authStatus: 429 });
     expect((await h.request()).status).toBe(429);
     expect(h.rpc.mock.calls).toHaveLength(1);
+  });
+  it('returns a generic credentials error without exposing the account or other organizations', async () => {
+    const h = harness({ passwordValid: true, hasMembership: false });
+    const response = await h.request();
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'bad_credentials' });
+    expect(h.signOut).toHaveBeenCalledOnce();
   });
 });

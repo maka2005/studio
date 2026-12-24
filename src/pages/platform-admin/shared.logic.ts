@@ -5,7 +5,7 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue';
 export type Row = Record<string, any>;
 
 export const ERR: Record<string, string> = {
-  invalid_credentials: 'Неверный email или пароль.',
+  invalid_credentials: 'Не удалось войти. Проверьте почту и пароль.',
   invalid_session: 'Не удалось перенести сессию. Войдите заново.',
   last_owner: 'Нельзя удалить последнего владельца платформы.',
   billing_paused: 'Приём оплаты за подписки Renvio пока выключен.',

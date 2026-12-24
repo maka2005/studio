@@ -337,18 +337,37 @@ async function handler(req, res) {
         if (r.status >= 500) return send(res, 502, { error: 'temporarily_unavailable' });
         return send(res, 401, { error: 'invalid_credentials' });
       }
-      updateCookie(res, session, csrf);
       const user = await authFetch(cfg, session.access_token, '/auth/v1/user');
-      if (user.ok) {
-        const me = await edge(cfg, session.access_token, 'whoami');
-        if (me.ok && me.payload?.data?.mfa_required !== true) {
-          await edge(cfg, session.access_token, 'admin_login_event', {
-            user_agent: String(req.headers['user-agent'] || ''),
-            ip_address: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(),
-          });
-        }
+      if (user.status === 429 || user.status >= 500) {
+        return send(res, user.status === 429 ? 429 : 503, {
+          error: user.status === 429 ? 'rate_limited' : 'temporarily_unavailable',
+        });
       }
-      return send(res, 200, { user: user.ok ? await user.json() : null });
+      if (!user.ok) return send(res, 401, { error: 'invalid_credentials' });
+
+      const account = await user.json();
+      let me = await edge(cfg, session.access_token, 'whoami');
+      if (!me.ok && me.status === 403 && me.payload?.error === 'forbidden') {
+        // Keep first-admin bootstrap available without exposing account membership.
+        const bootstrap = await edge(cfg, session.access_token, 'bootstrap');
+        if (bootstrap.ok) me = await edge(cfg, session.access_token, 'whoami');
+        else if (bootstrap.status === 429) return send(res, 429, { error: 'rate_limited' });
+        else if (bootstrap.status >= 500) return send(res, 503, { error: 'temporarily_unavailable' });
+      }
+      if (!me.ok) {
+        if (me.status === 429) return send(res, 429, { error: 'rate_limited' });
+        if (me.status >= 500) return send(res, 503, { error: 'temporarily_unavailable' });
+        return send(res, 401, { error: 'invalid_credentials' });
+      }
+
+      updateCookie(res, session, csrf);
+      if (me.payload?.data?.mfa_required !== true) {
+        await edge(cfg, session.access_token, 'admin_login_event', {
+          user_agent: String(req.headers['user-agent'] || ''),
+          ip_address: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(),
+        });
+      }
+      return send(res, 200, { user: account });
     }
 
     if (req.method === 'POST' && action === 'migrate') {

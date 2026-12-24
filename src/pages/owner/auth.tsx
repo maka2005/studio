@@ -20,7 +20,6 @@ const LockIcon = () => (
 )
 
 export function Login({ slug }: { slug: string }) {
-  const [orgs, setOrgs] = useState<{ slug: string; name: string }[] | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -40,7 +39,7 @@ export function Login({ slug }: { slug: string }) {
     try {
       const body = await ownerRequest<{error?:string}>('login',{email:email.trim(),password,slug})
       if (body?.error === 'rate_limited') setErr('Слишком много попыток входа. Подождите немного и попробуйте снова.')
-      else if (body?.error === 'bad_credentials') setErr('Неверная почта или пароль.')
+      else if (body?.error === 'bad_credentials') setErr('Не удалось войти. Проверьте почту и пароль.')
       else if (!body || body.error) setErr('Не удалось войти. Проверьте соединение и повторите позже.')
       else {
         const oldSession = (await supabase.auth.getSession()).data.session
@@ -49,12 +48,7 @@ export function Login({ slug }: { slug: string }) {
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : ''
-      if (reason === 'wrong_organization') {
-        const list = (error as { payload?: { organizations?: { slug: string; name: string }[] } }).payload?.organizations
-        setOrgs(Array.isArray(list) ? list : [])
-        setErr('Эта почта не привязана к данной организации.')
-      }
-      else if (reason === 'bad_credentials') setErr('Неверная почта или пароль.')
+      if (reason === 'bad_credentials') setErr('Не удалось войти. Проверьте почту и пароль.')
       else if (reason === 'rate_limited') setErr('Слишком много попыток входа. Подождите немного и попробуйте снова.')
       else setErr('Не удалось связаться с сервером. Проверьте интернет и повторите.')
     } finally {
@@ -97,12 +91,6 @@ export function Login({ slug }: { slug: string }) {
           <p role="alert" className="err">
             {err}
           </p>
-        )}
-        {orgs && orgs.length > 0 && (
-          <div className="col" role="status">
-            <p className="muted small">Ваш аккаунт привязан к:</p>
-            {orgs.map((o) => <a key={o.slug} className="link" href={`/s/${encodeURIComponent(o.slug)}/owner`}>{o.name} →</a>)}
-          </div>
         )}
         <button
           className="btn"
