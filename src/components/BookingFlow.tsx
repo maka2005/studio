@@ -246,6 +246,7 @@ function WaitlistForm({ slug, service, day, isAuto, onClose }: { slug: string; s
   const field = extraField(isAuto ? 'autoservice' : 'barbershop');
   const [form, setForm] = useState({ name: '', phone: '', car: '' });
   const [agree, setAgree] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [doneToken, setDoneToken] = useState<string | null>(null);
   const mut = useMutation({
@@ -263,13 +264,14 @@ function WaitlistForm({ slug, service, day, isAuto, onClose }: { slug: string; s
       {doneToken && <PushOptIn token={doneToken} kind="waitlist" />}
     </div>);
   return <div className="card col"><b>{m.waitlistForm.title}</b>
-    <input className="field" aria-label={m.waitlistForm.nameLabel} placeholder={m.waitlistForm.namePlaceholder} maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-    <input className="field" aria-label={m.waitlistForm.phoneLabel} placeholder={PHONE_PLACEHOLDER} type="tel" maxLength={24} autoComplete="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value, form.phone) })} />
-    <input className="field" aria-label={isAuto ? m.waitlistForm.carAutoLabel : m.waitlistForm.carOtherLabel} placeholder={field.placeholder} maxLength={60} value={form.car} onChange={(e) => setForm({ ...form, car: e.target.value })} />
+    <input className="field" aria-label={m.waitlistForm.nameLabel} placeholder={m.waitlistForm.namePlaceholder} maxLength={80} value={form.name} onBlur={()=>setTouched(v=>({...v,name:true}))} aria-invalid={!!touched.name&&!form.name.trim()} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+    {touched.name&&!form.name.trim()&&<p className="err small" role="alert">{m.booking.nameError}</p>}
+    <input className="field" aria-label={m.waitlistForm.phoneLabel} placeholder={PHONE_PLACEHOLDER} type="tel" maxLength={24} autoComplete="tel" inputMode="tel" value={form.phone} onBlur={()=>setTouched(v=>({...v,phone:true}))} aria-invalid={!!touched.phone&&!isFullPhone(form.phone)} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value, form.phone) })} />
+    {touched.phone&&!isFullPhone(form.phone)&&<p className="err small" role="alert">{m.booking.phoneError}</p>}
+    <input className="field" aria-label={isAuto ? m.waitlistForm.carAutoLabel : m.waitlistForm.carOtherLabel} placeholder={field.placeholder} maxLength={60} value={form.car} onBlur={()=>setTouched(v=>({...v,car:true}))} aria-invalid={!!touched.car&&isAuto&&form.car.trim().length<2} onChange={(e) => setForm({ ...form, car: e.target.value })} />
     <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span className="small">{m.waitlistForm.consent} <a href={`/s/${slug}/legal/privacy`} target="_blank" rel="noreferrer">{m.common.privacy}</a></span></label>
     {message && <p className="err small" role="alert">{message}</p>}
-    {isAuto && form.car.trim().length > 0 && form.car.trim().length < 2 && <p className="err small" role="alert">{field.error}</p>}
-    {!isFullPhone(form.phone) && form.phone.length > 0 && <p className="muted small">{m.booking.phoneError}</p>}
+    {isAuto && touched.car && form.car.trim().length < 2 && <p className="err small" role="alert">{field.error}</p>}
     <button className="btn" disabled={mut.isPending || !agree || !form.name.trim() || !isFullPhone(form.phone) || (isAuto && form.car.trim().length < 2)} onClick={() => mut.mutate()}>{mut.isPending ? m.waitlistForm.sending : m.waitlistForm.submit}</button>
   </div>;
 }
