@@ -12,7 +12,7 @@ export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Введите свой email в поле выше, и мы отправим ссылку для нового пароля.'); return; }
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: publicUrl('/platform/admin') });
-      if (error && /rate|seconds|limit/i.test(error.message)) setErr('Слишком часто. Подождите минуту и повторите.');
+      if (error) setErr(/rate|seconds|limit/i.test(error.message) ? 'Слишком часто. Подождите минуту и повторите.' : 'Не удалось отправить письмо. Проверьте соединение и повторите.');
       else setInfo('Если такой аккаунт есть, мы отправили на почту ссылку для установки пароля. Проверьте входящие и папку «Спам».');
     } catch { setErr('Не удалось отправить письмо. Проверьте соединение и повторите.'); }
   };

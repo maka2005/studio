@@ -74,7 +74,7 @@ export function PlatformAdmin() {
   const pending = <main className="page"><p className="muted">Загрузка…</p></main>;
   if (step === 'loading') return pending;
   if (step === 'denied') return (
-    <main className="page"><section className="card col"><h1>Не удалось войти</h1><p className="muted">Проверьте почту и пароль.</p>
+    <main className="page"><section className="card col"><h1>Нет доступа к панели</h1><p className="muted">Выйдите и войдите в аккаунт с доступом к панели платформы.</p>
       <button className="btn ghost" onClick={async () => { await platformAuth('logout'); setStep('login'); }}>Выйти</button></section></main>);
   if (step === 'login') return <Suspense fallback={pending}><Login msg={msg} onDone={check} /></Suspense>;
   if (step === 'mfa') return <Suspense fallback={pending}><MfaVerify onDone={check} /></Suspense>;

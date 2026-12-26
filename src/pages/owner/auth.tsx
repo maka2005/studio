@@ -30,7 +30,7 @@ export function Login({ slug }: { slug: string }) {
     setMailMessage(''); setMailBusy(true)
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail.trim(), { redirectTo: publicUrl(window.location.pathname) })
-      setMailMessage(error && /rate|seconds|limit/i.test(error.message) ? 'Слишком часто. Подождите минуту и повторите.' : 'Если такая почта есть в системе, мы отправили на неё ссылку для установки пароля. Проверьте входящие и папку «Спам».')
+      setMailMessage(error ? (/rate|seconds|limit/i.test(error.message) ? 'Слишком часто. Подождите минуту и повторите.' : 'Не удалось отправить письмо. Проверьте соединение и повторите.') : 'Если такая почта есть в системе, мы отправили на неё ссылку для установки пароля. Проверьте входящие и папку «Спам».')
     } catch { setMailMessage('Не удалось отправить письмо. Проверьте соединение и повторите.') } finally { setMailBusy(false) }
   }
   const submit = async () => {
@@ -63,7 +63,7 @@ export function Login({ slug }: { slug: string }) {
         </div>
         <h1>Кабинет студии</h1>
         <p className="muted">Войдите, чтобы управлять записями</p>
-        <label className="muted small" htmlFor="em">
+        {!recovering && <><label className="muted small" htmlFor="em">
           Почта
         </label>
         <input
@@ -98,9 +98,9 @@ export function Login({ slug }: { slug: string }) {
           type="submit"
         >
           {busy ? 'Входим…' : 'Войти'}
-        </button>
+        </button></>}
         <button type="button" className="link forgot-link" onClick={()=>{setRecovering(!recovering);setMailMessage('');if(!recovering&&email&&!recoveryEmail)setRecoveryEmail(email)}}>{recovering?'← Назад ко входу':'Забыли пароль?'}</button>
-        {recovering&&<div className="col reset-panel"><p className="muted small">Укажите почту аккаунта — мы отправим на неё ссылку для установки нового пароля.</p><input className="field" type="email" required autoComplete="email" placeholder="Почта аккаунта" value={recoveryEmail} onChange={e=>setRecoveryEmail(e.target.value)}/><button type="button" onClick={()=>void sendResetMail()} className="btn" disabled={!recoveryEmail||mailBusy}>{mailBusy?'Отправляем…':'Отправить ссылку на почту'}</button>{mailMessage&&<p className="muted small" role="status">{mailMessage}</p>}</div>}
+        {recovering&&<div className="col reset-panel"><p className="muted small">Укажите почту аккаунта — мы отправим на неё ссылку для установки нового пароля.</p><label className="muted small" htmlFor="recovery-email">Почта аккаунта</label><input id="recovery-email" className="field" type="email" required autoComplete="email" placeholder="Почта аккаунта" value={recoveryEmail} onChange={e=>setRecoveryEmail(e.target.value)}/><button type="submit" className="btn" disabled={!recoveryEmail||mailBusy}>{mailBusy?'Отправляем…':'Отправить ссылку на почту'}</button>{mailMessage&&<p className="muted small" role="status">{mailMessage}</p>}</div>}
       </form>
     </div>
   )

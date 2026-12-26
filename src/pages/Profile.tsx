@@ -39,16 +39,18 @@ function SignIn({ slug }: { slug: string }) {
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const send = async () => {
     if (!ok || !agree || wait > 0 || sending) return; setSending(true); setErr(null);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: publicUrl(`/s/${slug}/profile`), data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString() } } });
-    setSending(false);
-    if (error) { setErr(/rate|limit/i.test(error.message) ? m.profile.errorRate : m.profile.errorSend); return; }
-    setSent(true); setWait(60); setCode('');
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: publicUrl(`/s/${slug}/profile`), data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString() } } });
+      if (error) { setErr(/rate|limit/i.test(error.message) ? m.profile.errorRate : m.profile.errorSend); return; }
+      setSent(true); setWait(60); setCode('');
+    } catch { setErr(m.profile.errorSend); } finally { setSending(false); }
   };
   const verify = async () => {
     if (!/^\d{6,10}$/.test(code.trim()) || verifying) return; setVerifying(true); setErr(null);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
-    setVerifying(false);
-    if (error) setErr(m.profile.errorCode);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+      if (error) setErr(m.profile.errorCode);
+    } catch { setErr(m.profile.errorConnection); } finally { setVerifying(false); }
   };
   return (<div className="profile-card"><div className="profile-ico"><User size={26} /></div>
     <h1>{m.profile.title}</h1><p className="muted">{m.profile.subtitle}</p>

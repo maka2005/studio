@@ -60,7 +60,7 @@ export function RecoveryPassword({ failed, signIn, onDone }: { failed: boolean; 
       <label className="muted small" htmlFor="np2">Повторите пароль</label>
       <PasswordInput id="np2" className="field" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
       {msg && <p className="err" role="alert">{msg}</p>}
-      <button className="btn" disabled={busy}>{busy ? 'Сохраняем…' : 'Сохранить пароль и войти'}</button>
+      <button className="btn" disabled={busy}>{busy ? 'Сохраняем…' : 'Сохранить пароль'}</button>
     </form></div>
   )
 }
