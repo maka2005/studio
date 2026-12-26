@@ -3,6 +3,7 @@ export type Data = { kind: Kind; studio: string; service: string; startsAt: stri
 export type ClientData = {
   kind: Exclude<Kind, 'waitlist_interest'>;
   studio: string; service: string; startsAt: string; timezone: string; address: string;
+  customer?: string; phone?: string; car?: string; priceCents?: number; currency?: string;
   customMessage?: string | null; templateBody?: string | null;
 };
 export type WaitlistOfferData = {
@@ -75,7 +76,10 @@ export function buildCustomerMessage(d: ClientData): string {
         : d.kind === 'booking_reminder' ? 'Ждём вас в студии. До встречи!'
           : d.kind === 'waitlist_offer' ? 'Нажмите «Занять время», чтобы подтвердить запись.'
             : 'Напомним о визите в выбранное студией время и сообщим, если запись изменится.';
-  const vars = templateVars({ studio: d.studio, service: d.service, startsAt: d.startsAt, timezone: d.timezone, address: d.address });
+  const vars = templateVars({
+    studio: d.studio, service: d.service, startsAt: d.startsAt, timezone: d.timezone, address: d.address,
+    customer: d.customer, phone: d.phone, car: d.car, priceCents: d.priceCents, currency: d.currency,
+  });
   const message = d.templateBody?.trim() ? renderTemplate(d.templateBody, vars)
     : d.customMessage?.trim() ? renderTemplate(d.customMessage, vars)
       : escapeHtml(note);
@@ -93,6 +97,20 @@ export function buildWaitlistOfferMessage(d: WaitlistOfferData): string {
     `📅 <b>Дата и время:</b> ${escapeHtml(when)}`, '',
     'Нажмите «Занять время», чтобы забрать этот слот. Предложение действует 2 часа.',
   ].join('\n');
+}
+
+/** Short push title matching the client-facing event (new booking is not a reminder). */
+export function pushTitle(kind: Kind): string {
+  switch (kind) {
+    case 'booking_created': return 'Вы записаны';
+    case 'booking_cancelled': return 'Запись отменена';
+    case 'booking_rescheduled': return 'Запись перенесена';
+    case 'booking_followup': return 'Пора запланировать следующий визит';
+    case 'waitlist_offer': return 'Освободилось время';
+    case 'waitlist_interest': return 'Новая заявка';
+    case 'booking_reminder':
+    default: return 'Напоминание о записи';
+  }
 }
 
 // Ошибки Telegram, после которых повторять бессмысленно: бот заблокирован или чата нет.

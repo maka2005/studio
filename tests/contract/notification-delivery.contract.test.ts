@@ -56,6 +56,9 @@ describe('notification delivery contracts', () => {
     expect(worker).toContain('p_template_code: templateCode');
     const format = read('supabase/functions/notify-dispatch/format.ts');
     expect(format).toContain('export function renderTemplate');
+    expect(format).toContain('export function pushTitle');
+    expect(worker).toContain('customer: bk.customer_name');
+    expect(worker).toContain('pushTitle(j.kind)');
   });
 
   it('platform admin exposes delivery actions to every role and dispatch', () => {

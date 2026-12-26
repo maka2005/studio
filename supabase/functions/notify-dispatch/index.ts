@@ -4,7 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import {
   buildCustomerMessage, buildMessage, buildOwnerTemplateMessage, buildWaitlistOfferMessage,
-  escapeHtml, isDeadChat, type Kind,
+  escapeHtml, isDeadChat, pushTitle, type Kind,
 } from './format.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -250,7 +250,7 @@ Deno.serve(withEdgeObservability('notify-dispatch', async (req) => {
           }
         }
         try {
-          delivered += await sendPush(admin, j, 'Освободилось время', `${serviceName} - ${slot}`,
+          delivered += await sendPush(admin, j, pushTitle('waitlist_offer'), `${serviceName} - ${slot}`,
             `${siteUrl()}/s/${t.slug}/waitlist/claim#o=${offerToken}`);
         } catch (e) {
           console.error('waitlist push failed:', redact(String((e as Error).message)));
@@ -347,6 +347,8 @@ Deno.serve(withEdgeObservability('notify-dispatch', async (req) => {
           kind: j.kind as Exclude<Kind, 'waitlist_interest'>,
           studio: clientStudio, service: svc?.name ?? '', startsAt: bk.starts_at,
           timezone: t.timezone, address: cfg.address ?? '', customMessage, templateBody: clientTemplate?.body,
+          customer: bk.customer_name, phone: bk.customer_phone, car: bk.car,
+          priceCents: bk.price_cents, currency: cfg.currency ?? '',
         });
         const r = await send(botToken, clientLink.chat_id, customerText, '',
           clientButtons(j.kind, t.slug, payload, bk.service_id, j.booking_id));
@@ -363,8 +365,7 @@ Deno.serve(withEdgeObservability('notify-dispatch', async (req) => {
             timeZone: t.timezone, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
           }).format(new Date(bk.starts_at));
           const token = typeof payload.token === 'string' ? payload.token : '';
-          delivered += await sendPush(admin, j,
-            j.kind === 'booking_cancelled' ? 'Запись отменена' : j.kind === 'booking_rescheduled' ? 'Запись перенесена' : 'Напоминание о записи',
+          delivered += await sendPush(admin, j, pushTitle(j.kind),
             `${svc?.name ?? ''} - ${when}`, `${siteUrl()}/s/${t.slug}/booking#t=${token}`);
         } catch (e) {
           console.error('booking push failed:', redact(String((e as Error).message)));
