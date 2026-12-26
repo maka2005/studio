@@ -6,6 +6,19 @@ export type MyBooking = { id: string; tenant_slug: string; service_name: string;
   price_cents: number; status: string; customer_name: string; car: string; can_cancel: boolean; reviewed: boolean;
   can_reschedule: boolean; cancel_hours: number; reschedule_hours: number; token: string };
 export type CreatedBooking = { booking_id: string; starts_at: string; ends_at: string; price_cents: number; discount_cents: number; promo_code: string | null };
+export type PromoRules = {
+  scope: 'all' | 'services' | 'category' | 'combo';
+  service_ids: string[]; categories: string[];
+  audience: 'all' | 'first' | 'loyal' | 'personal';
+  min_visits: number; phone: string; min_order_cents: number;
+  weekdays: number[]; time_from: string; time_to: string;
+  date_from: string; date_to: string; per_customer_limit: number | null;
+};
+export type OwnerPromo = {
+  id: string; code: string; discount_kind: 'percent' | 'fixed'; discount_value: number;
+  usage_limit: number | null; used_count: number; active: boolean;
+  starts_at: string | null; ends_at: string | null; rules: Partial<PromoRules>;
+};
 export async function fetchServices(slug: string, includeInactive = false): Promise<Svc[]> {
   if (includeInactive) return ownerRequest<Svc[]>('services', { slug, includeInactive: true });
   let query = supabase.from('services').select('id,name,category,price_cents,duration_minutes,active,tenants!inner(slug)').eq('tenants.slug', slug);
@@ -305,8 +318,8 @@ export const owner = {
   },
   waitlist: (slug: string) => rpc<{ id: string; service_name: string; preferred_day: string; customer_name: string; customer_phone: string; car: string; status: string; created_at: string }[]>('owner_waitlist', { p_slug: slug }),
   waitlistStatus: (id: string, status: 'waiting' | 'contacted' | 'closed') => rpc<void>('owner_waitlist_status', { p_id: id, p_status: status }),
-  promos: (slug: string) => rpc<{ id: string; code: string; discount_kind: 'percent' | 'fixed'; discount_value: number; usage_limit: number | null; used_count: number; active: boolean }[]>('owner_promo_codes', { p_slug: slug }),
-  upsertPromo: (slug: string, p: { id?: string; code: string; kind: 'percent' | 'fixed'; value: number; limit: number | null; active: boolean }) => rpc<string>('owner_upsert_promo', { p_slug: slug, p_id: p.id ?? null, p_code: p.code, p_kind: p.kind, p_value: p.value, p_limit: p.limit, p_starts: null, p_ends: null, p_active: p.active }),
+  promos: (slug: string) => rpc<OwnerPromo[]>('owner_promo_codes_v2', { p_slug: slug }),
+  upsertPromo: (slug: string, p: { id?: string; code: string; kind: 'percent' | 'fixed'; value: number; limit: number | null; active: boolean; rules: Partial<PromoRules> }) => rpc<string>('owner_upsert_promo_v2', { p_slug: slug, p_id: p.id ?? null, p_code: p.code, p_kind: p.kind, p_value: p.value, p_limit: p.limit, p_active: p.active, p_rules: p.rules }),
   deletePromo: (slug: string, id: string) => rpc<void>('owner_delete_promo', { p_slug: slug, p_id: id }),
   reviews: (slug: string) => rpc<{ id: string; rating: number; comment: string; published: boolean; created_at: string; customer_name: string; service_name: string }[]>('owner_reviews', { p_slug: slug }),
   publishReview: (id: string, published: boolean) => rpc<void>('owner_publish_review', { p_id: id, p_published: published }),
