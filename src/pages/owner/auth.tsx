@@ -99,8 +99,8 @@ export function Login({ slug }: { slug: string }) {
         >
           {busy ? 'Входим…' : 'Войти'}
         </button></>}
-        <button type="button" className="link forgot-link" onClick={()=>{setRecovering(!recovering);setMailMessage('');if(!recovering&&email&&!recoveryEmail)setRecoveryEmail(email)}}>{recovering?'← Назад ко входу':'Забыли пароль?'}</button>
         {recovering&&<div className="col reset-panel"><p className="muted small">Укажите почту аккаунта — мы отправим на неё ссылку для установки нового пароля.</p><label className="muted small" htmlFor="recovery-email">Почта аккаунта</label><input id="recovery-email" className="field" type="email" required autoComplete="email" placeholder="Почта аккаунта" value={recoveryEmail} onChange={e=>setRecoveryEmail(e.target.value)}/><button type="submit" className="btn" disabled={!recoveryEmail||mailBusy}>{mailBusy?'Отправляем…':'Отправить ссылку на почту'}</button>{mailMessage&&<p className="muted small" role="status">{mailMessage}</p>}</div>}
+        <button type="button" className="link forgot-link" onClick={()=>{setRecovering(!recovering);setMailMessage('');if(!recovering&&email&&!recoveryEmail)setRecoveryEmail(email)}}>{recovering?'← Назад ко входу':'Забыли пароль?'}</button>
       </form>
     </div>
   )
