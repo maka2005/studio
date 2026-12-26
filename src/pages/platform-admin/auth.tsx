@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../../components/BrandMark';
 import { PasswordInput } from '../../components/PasswordInput';
+import { EmailField } from '../../components/EmailField';
+import { isEmailFormat } from '../../lib/fieldFeedback';
 import { supabase } from '../../lib/supabase';
 import { publicUrl } from '../../lib/publicUrl';
 import { errText, platformAuth } from './shared.logic';
@@ -9,7 +11,7 @@ export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState(msg); const [busy, setBusy] = useState(false); const [info, setInfo] = useState('');
   const forgot = async () => {
     setErr(''); setInfo('');
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Введите свой email в поле выше, и мы отправим ссылку для нового пароля.'); return; }
+    if (!isEmailFormat(email)) { setErr('Введите почту в формате name@example.com.'); return; }
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: publicUrl('/platform/admin') });
       if (error) setErr(/rate|seconds|limit/i.test(error.message) ? 'Слишком часто. Подождите минуту и повторите.' : 'Не удалось отправить письмо. Проверьте соединение и повторите.');
@@ -24,7 +26,7 @@ export function Login({ msg, onDone }: { msg: string; onDone: () => void }) {
   };
   return (
     <main className="page pf-login-page"><form className="card col pf-narrow" onSubmit={submit}><div className="pf-login-brand"><span><b className="pf-wordmark"><Logo height={12} /></b><small>Команда платформы</small></span></div><h1>Вход для команды</h1><p className="muted small">Здесь можно управлять организациями, оплатой и обращениями.</p>
-      <input className="field" type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <EmailField className="field" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <PasswordInput className="field" autoComplete="current-password" placeholder="Пароль" value={password} onChange={(e) => setPassword(e.target.value)} required />
       {err && <p className="err">{err}</p>}{info && <p className="muted small" role="status">{info}</p>}
       <button className="btn" disabled={busy}>Войти</button>

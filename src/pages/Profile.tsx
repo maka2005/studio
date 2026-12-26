@@ -11,6 +11,7 @@ import { money, telHref } from '../lib/format';
 
 import { LEGAL_VERSION } from '../lib/legal';
 import { LoadingScreen } from '../components/LoadingScreen';
+import { EmailField } from '../components/EmailField';
 import { clientDateLocale, useClientMessages } from '../lib/clientLocale';
 import './profile.css';
 
@@ -63,7 +64,7 @@ function SignIn({ slug }: { slug: string }) {
       <button className="btn ghost" disabled={wait > 0 || sending} onClick={() => void send()}>{wait > 0 ? m.profile.resendIn(wait) : m.profile.resend}</button>
       <button className="link" style={{ marginTop: 12 }} onClick={() => { setSent(false); setErr(null); }}>{m.profile.changeEmail}</button></> : <>
       <label className="muted small" htmlFor="pe">{m.profile.emailLabel}</label>
-      <input id="pe" className="field" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} />
+      <EmailField id="pe" className="field" required autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} />
       <p className="muted small">{m.profile.noPassword}</p>
       <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span className="small">{m.profile.agreeBefore}<a href={`/s/${slug}/legal/terms`} target="_blank" rel="noreferrer">{m.common.terms}</a>{m.profile.agreeAnd}<a href={`/s/${slug}/legal/consent`} target="_blank" rel="noreferrer">{m.common.consent}</a>{m.profile.agreeAfter}</span></label>
       {err && <p role="alert" className="err">{err}</p>}

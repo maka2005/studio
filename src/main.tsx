@@ -6,6 +6,7 @@ import { initObservability } from './lib/observability';
 import { initLocale } from './lib/locale';
 import { captureAttribution } from './lib/attribution';
 import { BootstrapLoading } from './components/BootstrapLoading';
+import { installFieldFeedback } from './lib/fieldFeedback';
 
 // A tab can outlive a Vercel deployment and keep importing chunks from the
 // previous build. Reload once so Vite picks up the current HTML manifest.
@@ -59,6 +60,7 @@ window.addEventListener('error', (event) => {
 
 initObservability();
 initLocale();
+installFieldFeedback();
 captureAttribution();
 
 // Push-уведомления: service worker нужен только на защищённом происхождении.
