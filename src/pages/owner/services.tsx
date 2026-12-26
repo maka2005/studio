@@ -8,6 +8,7 @@ import type { Business } from '../../lib/tenant'
 import { Err } from './shared';
 import { useAct } from './shared.logic';
 import { useOwnerSaveAction } from './save-dock.context'
+import { formInteger, formMoneyCents, textLength } from '../../lib/formValues'
 
 function ServiceRow({
   b,
@@ -36,13 +37,21 @@ function ServiceRow({
   const [min, setMin] = useState(String(s.duration_minutes))
   const [active, setActive] = useState(s.active ?? true)
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([s.name, s.category || serviceCategoriesFor(b.business_type)[0] || 'Другое', String(s.price_cents / 100), String(s.duration_minutes), s.active ?? true]))
-  const minutes = Number(min)
-  const cents = Math.round(Number(price.replace(',', '.')) * 100)
-  const ok =
-    name.trim() && category.trim().length > 0 && category.trim().length <= 60 && Number.isFinite(cents) && cents >= 0 && Number.isInteger(minutes) && minutes > 0
+  const minutes = formInteger(min, 1, 1440)
+  const cents = formMoneyCents(price)
+  const longestDay = Math.max(0, ...Object.values(b.hours).map((hours) => {
+    if (!hours) return 0
+    const toMinutes = (time: string) => { const [h = 0, m = 0] = time.split(':').map(Number); return h * 60 + m }
+    return Math.max(0, toMinutes(hours[1]) - toMinutes(hours[0]))
+  }))
+  const ok = textLength(name, 1, 120) && textLength(category, 1, 60) && cents !== null && minutes !== null
+  const canArchiveLegacy = !!s.id && s.duration_minutes > 1440 && min === String(s.duration_minutes)
+    && textLength(name, 1, 120) && textLength(category, 1, 60) && cents !== null
   const categoryListId = `service-categories-${b.slug}-${s.id ?? 'new'}`
   const saveService = async (nextActive = active) => {
-    await a.runAsync(() => owner.upsertService(b.slug, { id: s.id, name, category, cents, minutes, active: nextActive }))
+    const savedMinutes = minutes ?? (!nextActive && canArchiveLegacy ? s.duration_minutes : null)
+    if ((!ok && !(canArchiveLegacy && !nextActive)) || cents === null || savedMinutes === null) return
+    await a.runAsync(() => owner.upsertService(b.slug, { id: s.id, name: name.trim(), category: category.trim(), cents, minutes: savedMinutes, active: nextActive }))
     setSavedDraft(JSON.stringify([name, category, price, min, nextActive]))
   }
   const dirty = JSON.stringify([name, category, price, min, active]) !== savedDraft
@@ -65,18 +74,18 @@ function ServiceRow({
     <article className="admin-service-row">
       <Err m={a.msg} />
       <div className="admin-service-main">
-        <div><label className="muted small" htmlFor={`${categoryListId}-name`}>Название услуги</label><input id={`${categoryListId}-name`} aria-label="Название" className="field" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div><label className="muted small" htmlFor={`${categoryListId}-name`}>Название услуги</label><input id={`${categoryListId}-name`} aria-label="Название" className="field" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />{!textLength(name, 1, 120) && <span className="err small">Укажите название услуги.</span>}</div>
         <div><label className="muted small" htmlFor={`${categoryListId}-input`}>Категория</label>{creatingCategory
           ? <div className="admin-new-category-control"><input id={`${categoryListId}-input`} aria-label="Название новой категории" className="field" maxLength={60} autoFocus placeholder={isAuto ? 'Например, Стёкла' : 'Например, Стрижка'} value={category} onChange={(e) => setCategory(e.target.value)} /><button type="button" className="link" onClick={() => { setCreatingCategory(false); setCategory(s.category || 'Другое'); }}>Отмена</button></div>
           : <select id={`${categoryListId}-input`} aria-label="Категория услуги" className="field" value={category} onChange={(e) => { if (e.target.value === '__create_category__') { setCreatingCategory(true); setCategory(''); } else setCategory(e.target.value); }}>
             {[...new Set([...serviceCategoriesFor(b.business_type), ...categoryOptions])].map((item) => <option key={item} value={item}>{item}</option>)}
             <option value="__create_category__">＋ Создать новую категорию…</option>
-          </select>}</div>
-        <div><label className="muted small" htmlFor={`${categoryListId}-price`}>Цена, {b.currency}</label><input id={`${categoryListId}-price`} className="field" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
-        <div><label className="muted small" htmlFor={`${categoryListId}-duration`}>Длительность</label><input id={`${categoryListId}-duration`} className="field" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /><span className="muted small">{ok ? duration(minutes) : 'Укажите минуты'}</span></div>
+          </select>}{!textLength(category, 1, 60) && <span className="err small">Укажите категорию до 60 символов.</span>}</div>
+        <div><label className="muted small" htmlFor={`${categoryListId}-price`}>Цена, {b.currency}</label><input id={`${categoryListId}-price`} className="field" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />{cents === null && <span className="err small">Укажите неотрицательную цену, до двух знаков после запятой.</span>}</div>
+        <div><label className="muted small" htmlFor={`${categoryListId}-duration`}>Длительность, мин</label><input id={`${categoryListId}-duration`} className="field" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /><span className={minutes === null ? 'err small' : 'muted small'}>{minutes === null ? 'Укажите целое число от 1 до 1440.' : duration(minutes)}</span>{minutes !== null && longestDay > 0 && minutes > longestDay && <span className="err small">Услуга не помещается ни в один обычный рабочий день. Проверьте длительность или график.</span>}</div>
       </div>
       <div className="admin-service-footer">
-        <label className="admin-service-active"><input type="checkbox" checked={active} disabled={a.busy} onChange={(e) => { const next = e.target.checked; if (!s.id) { setActive(next); return; } if (!next && !window.confirm(`Скрыть услугу «${name}»? Она исчезнет из списка услуг и переместится в архив. Её можно будет вернуть в любой момент.`)) return; setActive(next); void saveService(next) }} /><span className={`admin-service-status ${active ? 'on' : 'off'}`}>Показывать клиентам</span></label>
+        <label className="admin-service-active"><input type="checkbox" checked={active} disabled={a.busy || (!!s.id && !ok && !(active && canArchiveLegacy))} onChange={(e) => { const next = e.target.checked; if (!s.id) { setActive(next); return; } if (!next && !window.confirm(`Скрыть услугу «${name}»? Она исчезнет из списка услуг и переместится в архив. Её можно будет вернуть в любой момент.`)) return; setActive(next); void saveService(next) }} /><span className={`admin-service-status ${active ? 'on' : 'off'}`}>Показывать клиентам</span></label>
         <button className="btn mini admin-service-save" disabled={!ok || a.busy || !dirty} onClick={() => void saveService()}>{a.busy ? 'Сохраняем…' : 'Сохранить'}</button>
       </div>
     </article>

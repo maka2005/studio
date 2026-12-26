@@ -60,9 +60,10 @@ export function TeamResources({b}:{b:Business}) {
   useOwnerSaveAction(`resource-create:${b.slug}`,'Новое рабочее место',!!name.trim(),add.isPending,()=>add.mutateAsync(),name,(raw)=>setName(raw),!!name.trim())
   const block=useMutation({mutationFn:()=>{
     if(!blockResource||!blockFrom||!blockTo) throw new Error('bad_range');
-    const start=fromZonedTime(blockFrom,b.timezone).toISOString();
-    const end=fromZonedTime(blockTo,b.timezone).toISOString();
-    return owner.block(b.slug,blockResource,start,end);
+    const start=fromZonedTime(blockFrom,b.timezone);
+    const end=fromZonedTime(blockTo,b.timezone);
+    if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start) throw new Error('Конец блокировки должен быть позже начала.');
+    return owner.block(b.slug,blockResource,start.toISOString(),end.toISOString());
   },onSuccess:()=>{setBlockMsg(null);setBlockOk(true);setBlockFrom('');setBlockTo('');refresh()},onError:e=>{setBlockOk(false);setBlockMsg(errText(e))}});
   const isAuto = isAutoBusiness(b.business_type)
   return <div className="col">
@@ -87,9 +88,10 @@ export function TeamResources({b}:{b:Business}) {
         <label className="col muted small">Начало<input className="field" type="datetime-local" value={blockFrom} onChange={e=>{setBlockFrom(e.target.value);setBlockOk(false)}} /></label>
         <label className="col muted small">Конец<input className="field" type="datetime-local" value={blockTo} onChange={e=>{setBlockTo(e.target.value);setBlockOk(false)}} /></label>
       </div>
+      {blockFrom&&blockTo&&blockTo<=blockFrom&&<p className="err small" role="alert">Конец блокировки должен быть позже начала.</p>}
       {blockMsg&&<p className="err small">{blockMsg}</p>}
       {blockOk&&<p className="muted small" role="status">Блокировка добавлена.</p>}
-      <button className="btn ghost" disabled={block.isPending||!blockResource||!blockFrom||!blockTo} onClick={()=>block.mutate()}>{block.isPending?'Сохранение…':'Заблокировать время'}</button>
+      <button className="btn ghost" disabled={block.isPending||!blockResource||!blockFrom||!blockTo||blockTo<=blockFrom} onClick={()=>block.mutate()}>{block.isPending?'Сохранение…':'Заблокировать время'}</button>
     </div>
   </div>
 }

@@ -13,6 +13,7 @@ import { TenantImage } from '../../components/TenantImage'
 import { Err } from './shared';
 import { NotificationDelivery, NotificationTemplates } from './notifications'
 import { useOwnerSaveAction } from './save-dock.context'
+import { formInteger } from '../../lib/formValues'
 
 const DAYS: [string, string][] = [
   ['mon', 'Пн'],
@@ -109,15 +110,23 @@ export function Settings({ b }: { b: Business }) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['owner', 'schedule-exceptions', b.slug] }),
     onError: (e) => setMsg(errText(e)),
   })
+  const exceptionIssue = !exDraft.date_from ? 'Укажите начальную дату.'
+    : exDraft.date_to && exDraft.date_to < exDraft.date_from ? 'Конечная дата должна быть не раньше начальной.'
+    : !exDraft.is_closed && (!Time.safeParse(exDraft.open).success || !Time.safeParse(exDraft.close).success || exDraft.open >= exDraft.close)
+      ? 'Укажите время в формате ЧЧ:ММ. Открытие должно быть раньше закрытия.' : null
+  const saveException = async () => {
+    if (exceptionIssue) { setMsg(exceptionIssue); return }
+    await exSave.mutateAsync()
+  }
   useOwnerSaveAction(
     `schedule-exception:${b.slug}`,
     exDraft.id ? 'Исключение расписания' : 'Новое исключение расписания',
     JSON.stringify(exDraft) !== savedExDraft,
     exSave.isPending,
-    () => exSave.mutateAsync(),
+    saveException,
     JSON.stringify(exDraft),
     (raw) => { try { setExDraft(JSON.parse(raw) as typeof exDraft) } catch { /* discard malformed local draft */ } },
-    !!exDraft.date_from,
+    !exceptionIssue,
   )
 
   const validateHours = (hours: typeof f.hours) => {
@@ -155,9 +164,9 @@ export function Settings({ b }: { b: Business }) {
     if (!isFullPhone(f.phone)) { fail('Введите полный телефон в формате +7 (700) 000-00-00.', 'ph'); return }
     if (f.name.trim().length < 2 || f.name.trim().length > 100) { fail('Название студии должно содержать от 2 до 100 символов.', 'studio-name'); return }
     if (!f.address.trim()) { fail('Введите адрес студии.', 'ad'); return }
-    const numericFields = [[f.buffer_minutes, 'bufm'], [f.slot_minutes, 'slotm'], [f.cancel_hours, 'canch'], [f.reschedule_hours, 'resh']] as const
-    const badNumber = numericFields.find(([value]) => !Number.isFinite(Number(value)) || Number(value) < 0)
-    if (badNumber) { fail('Введите число 0 или больше.', badNumber[1]); return }
+    const numericFields = [[f.buffer_minutes, 'bufm', 0, 240], [f.slot_minutes, 'slotm', 5, 240], [f.cancel_hours, 'canch', 0, 168], ...(f.client_reschedule_enabled ? [[f.reschedule_hours, 'resh', 0, 168] as const] : [])] as const
+    const badNumber = numericFields.find(([value, , min, max]) => formInteger(value, min, max) === null)
+    if (badNumber) { fail(`Укажите целое число от ${badNumber[2]} до ${badNumber[3]}.`, badNumber[1]); return }
     if (Number(f.slot_minutes) < 5 || Number(f.slot_minutes) > 240) { fail('Шаг слотов должен быть от 5 до 240 минут.', 'slotm'); return }
     if (Number(f.buffer_minutes) > 240) { fail('Буфер не должен превышать 240 минут.', 'bufm'); return }
     if (Number(f.cancel_hours) > 168) { fail('Минимальное время для отмены не должно превышать 168 часов.', 'canch'); return }
@@ -283,7 +292,8 @@ export function Settings({ b }: { b: Business }) {
           </div>
         )}
         <label className="col muted small">Комментарий<input className="field" maxLength={120} placeholder="Например: праздник / укороченный день" value={exDraft.note} onChange={(e) => setExDraft({ ...exDraft, note: e.target.value })} /></label>
-        <button type="button" className="btn ghost" disabled={exSave.isPending || !exDraft.date_from} onClick={() => exSave.mutate()}>{exSave.isPending ? 'Сохранение…' : (exDraft.id ? 'Обновить исключение' : 'Добавить исключение')}</button>
+        {exDraft.date_from && exceptionIssue && <p className="err small" role="alert">{exceptionIssue}</p>}
+        <button type="button" className="btn ghost" disabled={exSave.isPending || !!exceptionIssue} onClick={() => void saveException()}>{exSave.isPending ? 'Сохранение…' : (exDraft.id ? 'Обновить исключение' : 'Добавить исключение')}</button>
         {exceptions.isPending ? <p className="muted small">Загрузка исключений…</p>
           : exceptions.isError ? <p className="err small">Не удалось загрузить исключения. <button className="link" onClick={() => void exceptions.refetch()}>Повторить</button></p>
           : (exceptions.data?.length ?? 0) === 0 ? <p className="muted small">Исключений пока нет.</p>
@@ -780,6 +790,8 @@ export function NotificationPreferences({b}:{b:Business}) {
   const qc=useQueryClient();const q=useQuery({queryKey:['owner','notification-settings',b.slug],queryFn:()=>owner.notificationSettings(b.slug)});
   const [form,setForm]=useState<OwnerNotificationSettings>({reminder_hours_before:24,repeat_after_days:90,reminder_message:'',repeat_message:''});
   const [saved,setSaved]=useState(false);const [msg,setMsg]=useState<string|null>(null);const [dirty,setDirty]=useState(false);
+  const validTimes=Number.isInteger(form.reminder_hours_before)&&form.reminder_hours_before>=1&&form.reminder_hours_before<=168&&Number.isInteger(form.repeat_after_days)&&form.repeat_after_days>=7&&form.repeat_after_days<=365;
+  const validMessages=(form.reminder_message?.length??0)<=500&&(form.repeat_message?.length??0)<=500;
   useEffect(()=>{if(q.data && !dirty)setForm({...q.data,reminder_message:q.data.reminder_message??'',repeat_message:q.data.repeat_message??''})},[q.data, dirty]);
   const save=useMutation({mutationFn:()=>owner.updateNotificationSettings(b.slug,{...form,reminder_message:form.reminder_message||null,repeat_message:form.repeat_message||null}),onSuccess:()=>{setDirty(false);setSaved(true);setMsg(null);void qc.invalidateQueries({queryKey:['owner','notification-settings',b.slug]})},onError:e=>{setSaved(false);setMsg(errText(e))}});
   useOwnerSaveAction(
@@ -790,16 +802,19 @@ export function NotificationPreferences({b}:{b:Business}) {
     () => save.mutateAsync(),
     JSON.stringify(form),
     (raw) => { try { setForm(JSON.parse(raw) as OwnerNotificationSettings); setDirty(true) } catch { /* discard malformed local draft */ } },
+    validTimes&&validMessages,
   )
   return <section className="card col"><div className="admin-subheading"><div><h2>Напоминания клиентам</h2><p className="muted small">Время и текст Telegram-сообщений для этой студии.</p></div></div>
     {q.isPending?<p className="muted small">Загрузка настроек…</p>:q.isError?<p className="err small">Не удалось загрузить настройки. <button className="link" onClick={()=>void q.refetch()}>Повторить</button></p>:<>
       <label className="muted small" htmlFor="reminder-hours">Напомнить о записи за (часов)</label><input id="reminder-hours" className="field" type="number" min="1" max="168" value={form.reminder_hours_before} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,reminder_hours_before:Number(e.target.value)})}}/>
-      <label className="muted small" htmlFor="reminder-text">Текст напоминания о записи</label><textarea id="reminder-text" className="field" rows={3} maxLength={2000} placeholder="Оставьте пустым для стандартного текста" value={form.reminder_message??''} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,reminder_message:e.target.value})}}/>
+      <label className="muted small" htmlFor="reminder-text">Текст напоминания о записи, до 500 символов</label><textarea id="reminder-text" className="field" rows={3} maxLength={500} placeholder="Оставьте пустым для стандартного текста" value={form.reminder_message??''} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,reminder_message:e.target.value})}}/>
       <label className="muted small" htmlFor="repeat-days">Напомнить о повторном визите через (дней)</label><input id="repeat-days" className="field" type="number" min="7" max="365" value={form.repeat_after_days} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,repeat_after_days:Number(e.target.value)})}}/>
-      <label className="muted small" htmlFor="repeat-text">Текст напоминания о повторном визите</label><textarea id="repeat-text" className="field" rows={3} maxLength={2000} placeholder="Оставьте пустым для стандартного текста" value={form.repeat_message??''} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,repeat_message:e.target.value})}}/>
+      <label className="muted small" htmlFor="repeat-text">Текст напоминания о повторном визите, до 500 символов</label><textarea id="repeat-text" className="field" rows={3} maxLength={500} placeholder="Оставьте пустым для стандартного текста" value={form.repeat_message??''} onChange={e=>{setDirty(true);setSaved(false);setForm({...form,repeat_message:e.target.value})}}/>
       <p className="muted small">В тексте доступны подстановки: {'{studio}'}, {'{service}'}, {'{date}'}, {'{time}'}, {'{address}'}. Повторное напоминание отправится только клиентам, которые отдельно на него согласились.</p>
+      {!validTimes&&<p className="err small" role="alert">Укажите целые числа. Напоминание — 1–168 часов, повторный визит — 7–365 дней.</p>}
+      {!validMessages&&<p className="err small" role="alert">Сократите тексты напоминаний до 500 символов.</p>}
       {msg&&<p className="err small" role="alert">{msg}</p>}{saved&&<p className="muted small" role="status">Настройки сохранены.</p>}
-      <button className="btn" disabled={save.isPending||form.reminder_hours_before<1||form.reminder_hours_before>168||form.repeat_after_days<7||form.repeat_after_days>365} onClick={()=>save.mutate()}>{save.isPending?'Сохраняем…':'Сохранить настройки'}</button>
+      <button className="btn" disabled={save.isPending||!validTimes||!validMessages} onClick={()=>save.mutate()}>{save.isPending?'Сохраняем…':'Сохранить настройки'}</button>
     </>}
   </section>
 }

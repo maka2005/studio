@@ -1,4 +1,5 @@
-import { maskPhone } from '../../../lib/phone';
+import { isFullPhone, maskPhone } from '../../../lib/phone';
+import { z } from 'zod';
 import { attributionPayload } from '../../../lib/attribution';
 import { getFunnelSessionId, trackEvent } from '../../../lib/observability';
 import { publicUrl } from '../../../lib/publicUrl';
@@ -55,12 +56,19 @@ export function ContactForm() {
 
   const selectedPlan = plans.find((p) => p.id === form.plan.toLowerCase()) ?? plans[0];
   const connecting = form.requestType === 'connect';
+  const emailValid = z.string().trim().email().safeParse(form.ownerEmail).success;
+  const fieldErrors = {
+    businessName: form.businessName.trim().length < 2 || form.businessName.trim().length > 120,
+    ownerName: form.ownerName.trim().length < 2 || form.ownerName.trim().length > 80,
+    ownerEmail: !emailValid || form.ownerEmail.trim().length > 254,
+    phone: !isFullPhone(form.phone),
+  };
+  const fieldHint = (ru: string, kk: string) => locale === 'kk' ? kk : ru;
   const trialEnd = trialDays ? new Date(Date.now() + trialDays * 86400_000) : null;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const digits = form.phone.replace(/\D/g, '');
-    if (!form.businessName.trim() || !form.ownerName.trim() || !form.ownerEmail.trim() || digits.length !== 11) {
+    if (Object.values(fieldErrors).some(Boolean)) {
       setStatus('validation-error');
       return;
     }
@@ -198,17 +206,20 @@ export function ContactForm() {
     <form className="contact-form" onSubmit={handleSubmit} noValidate>
       <div className="contact-form__field">
         <label htmlFor="businessName">{formCopy.labels.businessName}</label>
-        <input id="businessName" name="businessName" className="ym-disable-keys" autoComplete="organization" value={form.businessName} onChange={update('businessName')} />
+        <input id="businessName" name="businessName" className="ym-disable-keys" maxLength={120} autoComplete="organization" value={form.businessName} onChange={update('businessName')} aria-invalid={status === 'validation-error' && fieldErrors.businessName} />
+        {status === 'validation-error' && fieldErrors.businessName && <small role="alert">{fieldHint('Укажите название бизнеса.', 'Бизнес атауын көрсетіңіз.')}</small>}
       </div>
 
       <div className="contact-form__field">
         <label htmlFor="ownerName">{formCopy.labels.ownerName}</label>
-        <input id="ownerName" name="ownerName" className="ym-disable-keys" autoComplete="name" value={form.ownerName} onChange={update('ownerName')} />
+        <input id="ownerName" name="ownerName" className="ym-disable-keys" maxLength={80} autoComplete="name" value={form.ownerName} onChange={update('ownerName')} aria-invalid={status === 'validation-error' && fieldErrors.ownerName} />
+        {status === 'validation-error' && fieldErrors.ownerName && <small role="alert">{fieldHint('Укажите имя владельца.', 'Иесінің атын көрсетіңіз.')}</small>}
       </div>
 
       <div className="contact-form__field">
         <label htmlFor="ownerEmail">{formCopy.labels.ownerEmail}</label>
-        <input id="ownerEmail" name="ownerEmail" className="ym-disable-keys" type="email" autoComplete="email" value={form.ownerEmail} onChange={update('ownerEmail')} />
+        <input id="ownerEmail" name="ownerEmail" className="ym-disable-keys" type="email" maxLength={254} autoComplete="email" value={form.ownerEmail} onChange={update('ownerEmail')} aria-invalid={status === 'validation-error' && fieldErrors.ownerEmail} />
+        {status === 'validation-error' && fieldErrors.ownerEmail && <small role="alert">{fieldHint('Укажите почту в формате name@example.com.', 'Поштаны name@example.com форматында көрсетіңіз.')}</small>}
       </div>
 
       <div className="contact-form__field">
@@ -225,6 +236,7 @@ export function ContactForm() {
           value={form.phone}
           onChange={(e) => setForm((prev) => ({ ...prev, phone: maskPhone(e.target.value, prev.phone) }))}
         />
+        {status === 'validation-error' && fieldErrors.phone && <small role="alert">{fieldHint('Укажите полный номер телефона.', 'Телефон нөмірін толық көрсетіңіз.')}</small>}
       </div>
 
       <div className="contact-form__row">

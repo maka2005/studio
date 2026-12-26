@@ -12,6 +12,7 @@ import { businessTerms, isAutoBusiness, resourceTerm } from '../../lib/businessT
 import { Sheet } from '../../components/Sheet'
 import { Err, FormErrorSummary, MoreMenu, type OwnerFormIssue } from './shared';
 import { STATUS, fmtT, today, useAct } from './shared.logic';
+import { formMoneyCents } from '../../lib/formValues';
 
 export function Bookings({ b, role = 'owner' }: { b: Business; role?: 'owner'|'manager'|'staff' }) {
   const terms = businessTerms(b.business_type)
@@ -243,8 +244,8 @@ function Actions({
   const [copyState, setCopyState] = useState<'idle' | 'done' | 'error'>('idle')
   const svc = useQuery({ queryKey: ['owner', 'svc', b.slug], queryFn: () => fetchServices(b.slug) })
   const sid = svc.data?.find((s) => s.id === bk.service_id)?.id ?? null
-  const cents = Math.round(Number(amount.replace(',', '.')) * 100)
-  const okAmt = Number.isFinite(cents) && cents > 0
+  const cents = formMoneyCents(amount) ?? 0
+  const okAmt = cents > 0
   const phone = bk.customer_phone.replace(/\D/g, '')
   const copyDetails = async () => {
     const details = [

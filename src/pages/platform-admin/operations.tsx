@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { businessTypeCode } from '../../lib/businessTypes';
 import { notify } from '../../components/toast';
+import { formInteger } from '../../lib/formValues';
 import { Badge, FilterBar, State, Table } from './shared';
 import { PLATFORM_ROLE_LABEL, call, downloadCsv, errText, exportAllRows, exportPagedRows, fmtDate, fmtDateTime, iso, isoEnd, slugFromName, useAllTenants, useLoad, usePlatformFilters, type LeadPrefill, type Row } from './shared.logic';
 
@@ -8,7 +9,7 @@ export function PlatformServiceAdmin(){
   const announcements=useLoad<Row[]>('announcements');
   const tenants=useAllTenants();
   const [title,setTitle]=useState('');const [body,setBody]=useState('');const [audience,setAudience]=useState('all');const [tenantIds,setTenantIds]=useState<string[]>([]);const [startsAt,setStartsAt]=useState('');const [endsAt,setEndsAt]=useState('');const [msg,setMsg]=useState('');
-  const saveAnnouncement=async(e:FormEvent)=>{e.preventDefault();setMsg('');try{await call('announcement_save',{announcement:{title,body,audience,tenant_ids:tenantIds,starts_at:startsAt?new Date(startsAt).toISOString():new Date().toISOString(),ends_at:endsAt?new Date(endsAt).toISOString():null,is_active:true}});setTitle('');setBody('');setMsg('Объявление опубликовано.');await announcements.reload()}catch(e){setMsg(errText(e))}};
+  const saveAnnouncement=async(e:FormEvent)=>{e.preventDefault();setMsg('');const start=startsAt?new Date(startsAt):new Date();const end=endsAt?new Date(endsAt):null;if(!Number.isFinite(start.getTime())||(end&&!Number.isFinite(end.getTime()))){setMsg('Проверьте даты объявления.');return}if(end&&end<=start){setMsg('Окончание должно быть позже начала.');return}if(title.trim().length<3||!body.trim()){setMsg('Укажите заголовок и текст объявления.');return}try{await call('announcement_save',{announcement:{title:title.trim(),body:body.trim(),audience,tenant_ids:tenantIds,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,is_active:true}});setTitle('');setBody('');setMsg('Объявление опубликовано.');await announcements.reload()}catch(e){setMsg(errText(e))}};
   const toggleAnnouncement=async(a:Row)=>{setMsg('');try{await call('announcement_save',{announcement:{id:a.id,title:a.title,body:a.body,audience:a.audience,tenant_ids:a.tenant_ids??[],starts_at:a.starts_at,ends_at:a.ends_at,is_active:!a.is_active}});notify(a.is_active?'Объявление снято с показа.':'Объявление снова показывается организациям.');await announcements.reload()}catch(e){setMsg(errText(e))}};
   const removeAnnouncement=async(a:Row)=>{if(!window.confirm(`Удалить объявление «${a.title}»? Организации перестанут его видеть, восстановить его нельзя.`))return;setMsg('');try{await call('announcement_delete',{id:a.id});notify('Объявление удалено.');await announcements.reload()}catch(e){setMsg(errText(e))}};
   return <div className="col"><section className="card col"><div className="row between wrap"><div><h2>Автоматический статус</h2><p className="muted small">Сайт, API, база данных, авторизация и серверные функции проверяются автоматически каждые 30 секунд. Изменить эти статусы вручную нельзя.</p></div><a className="pf-action-secondary" href="/status" target="_blank" rel="noreferrer">Открыть страницу статуса</a></div></section>
@@ -239,8 +240,11 @@ export function Settings() {
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (data) { setTrial(String(data.trial_days ?? 14)); setGrace(String(data.grace_days ?? 5)); setBillingEnabled(data.billing_enabled === true); } }, [data]);
   const save = async (e: FormEvent) => {
-    e.preventDefault(); if (saving) return; setMsg(''); setSaving(true);
-    try { await call('settings_save', { settings: { trial_days: Number(trial), grace_days: Number(grace), billing_enabled: billingEnabled === true } }); await reload(); setMsg('Сохранено. Срок пробного доступа действует для новых подключений.'); }
+    e.preventDefault(); if (saving) return; setMsg('');
+    const trialDays = formInteger(trial, 1, 60), graceDays = formInteger(grace, 0, 30);
+    if (trialDays === null || graceDays === null) { setMsg('Укажите целые числа. Бесплатный доступ — 1–60 дней, льготный период — 0–30 дней.'); return; }
+    setSaving(true);
+    try { await call('settings_save', { settings: { trial_days: trialDays, grace_days: graceDays, billing_enabled: billingEnabled === true } }); await reload(); setMsg('Сохранено. Срок пробного доступа действует для новых подключений.'); }
     catch (e2) { setMsg(errText(e2)); }
     finally { setSaving(false); }
   };
